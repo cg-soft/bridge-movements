@@ -29,3 +29,9 @@ node movement-viewer-tests/check.cjs
 ```
 
 After changing `app.js`, `style.css` or `movements.js`, also change the `?v=` value in `index.html` so browsers load the new version.
+
+## License
+
+Released under the [MIT License](LICENSE), copyright (c) 2026 Christian Goetze.
+
+The license does not cover the ACBLscore screens shown in `movement-viewer/acblscore/`; ACBLscore belongs to the American Contract Bridge League.
