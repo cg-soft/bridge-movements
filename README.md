@@ -14,6 +14,7 @@ Choose a table count and a movement, then step the boards and the players throug
 | `movement-viewer/acblscore/` | Pictures of each movement's description and test game in ACBLscore. The test scores are made up. |
 | `movement-files/build.cjs` | Writes `PAIRS24.zip` from the schedules in `movements.js`. |
 | `movement-files/verify.py` | Optional: reads the files back with [BridgeMats](https://web.mit.edu/mitdlbc/www/bridgemats/index.html). |
+| `acblscore-practice/` | Makes a practice game to type into ACBLscore, and checks the saved result. |
 | `movement-viewer-tests/check.cjs` | Checks the schedules, the zip and the pictures. |
 | `movement-viewer.FLOWS.md` | What to try by hand after a change. |
 | `24-board-pair-movements.md` | The recommended schedules, written out, with sources. |
