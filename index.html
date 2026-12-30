@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge Movement Viewer</title>
+<meta name="description" content="Step through 24- and 25-board duplicate bridge pair movements for 3 to 20 tables.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#room">Skip to the tables</a>
+<header class="top">
+  <h1>Bridge movement viewer</h1>
+  <div class="pickers">
+    <label>Tables <select id="tables"></select></label>
+    <label>Movement <select id="movement"></select></label>
+  </div>
+</header>
+<nav class="stepper" aria-label="Rounds">
+  <button id="prev" type="button">Previous</button>
+  <p id="now" aria-live="polite"></p>
+  <button id="next" type="button">Next</button>
+  <div id="rounds" class="rounds"></div>
+</nav>
+<main>
+  <p id="facts" class="facts"></p>
+  <p id="notice" class="notice" hidden></p>
+  <p id="trail" class="trail" aria-live="polite"></p>
+  <section id="room" class="room" aria-label="Tables" tabindex="-1"></section>
+  <p id="idle" class="idle"></p>
+  <section class="how">
+    <h2>How it moves</h2>
+    <dl>
+      <dt>Pairs</dt><dd id="pairs"></dd>
+      <dt>Boards</dt><dd id="boards"></dd>
+      <dt id="arrowsLabel">Arrows</dt><dd id="arrows"></dd>
+    </dl>
+  </section>
+  <section class="compare">
+    <h2 id="compareTitle"></h2>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="compareTitle"><table id="compare"></table></div>
+  </section>
+</main>
+<footer>
+  <p>The 3, 4 and 5 table Howells were made for this page and may not match published guide cards, so don’t mix the two.</p>
+  <p>Sources: <a href="https://bridgewinners.com/article/view/24-board-movements/" target="_blank" rel="noopener">24-Board Movements by John Torrey</a>, <a href="https://www.bridgewebs.com/crowborough/Pair%20Movements.htm" target="_blank" rel="noopener">Crowborough Bridge Club pair movements</a> and the <a href="http://web2.acbl.org/documentlibrary/clubs/cdHandbook.pdf" target="_blank" rel="noopener">ACBL Club Directors’ Handbook</a>.</p>
+</footer>
+<script src="movements.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
