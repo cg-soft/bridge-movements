@@ -1,0 +1,367 @@
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const state = { tables: 10, options: [], pick: 0, boards: 0, players: 0, pair: null };
+
+  function el(tag, props, ...kids) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids.filter((k) => k !== null && k !== ""));
+    return node;
+  }
+  const movement = () => state.options[state.pick];
+  const boardRange = (m, set) => `${(set - 1) * m.per + 1}-${set * m.per}`;
+  const label = (m, pair) => (m.winners === 2 ? pair : `Pair ${pair}`);
+  const list = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+  const letter = (copy) => "ABC"[copy];
+  const number = (pair) => Number(pair.replace(/^\D+/, ""));
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+  function seatOf(m, r, pair) {
+    const i = m.rounds[r].findIndex((c) => c.ns === pair || c.ew === pair);
+    return { table: i + 1, dir: m.rounds[r][i].ns === pair ? "N-S" : "E-W" };
+  }
+  const switching = (m, r) => m.switchFrom !== null && r >= m.switchFrom;
+  const switched = (m, r, table) => switching(m, r) && !m.pivots.includes(table);
+  function arrowText(m) {
+    const from = m.switchFrom + 1, last = m.rounds.length;
+    if (m.pivots.length) return `Last round: turn the board to switch the arrows at every table except ${list(m.pivots)}.`;
+    return `${from === last ? `Round ${last}` : `Rounds ${from}-${last}`}: turn every board a quarter turn to switch the arrows. Players keep their seats, and the pairs sitting N-S play the E-W cards.`;
+  }
+
+  function setTables(n) {
+    state.tables = n;
+    state.options = Movements.movementsFor(n);
+    $("movement").replaceChildren(...state.options.map((m, i) =>
+      new Option(m.name + (m.isPick && state.options.length > 1 ? " (recommended)" : ""), i)));
+    setMovement(0);
+  }
+  function setMovement(i) {
+    state.pick = i; state.boards = state.players = 0; state.pair = null;
+    $("movement").value = i;
+    const m = movement();
+    $("facts").textContent = `${m.rounds.length} rounds of ${m.per} boards. Each pair plays ${m.played} boards` +
+      (m.inPlay > m.played ? `, out of ${m.inPlay} in play.` : ".") + supply(m) + ` ACBLscore file: ${m.file}.`;
+    const same = (pair) => { const s = m.rounds.map((_, r) => seatOf(m, r, pair)); return s.every((x) => x.table === s[0].table && x.dir === s[0].dir); };
+    m.still = new Set(m.rounds[0].flatMap((c) => [c.ns, c.ew]).filter(same));
+    m.lines = Math.max(...m.rounds.map((_, r) => Math.max(...m.rounds[r].map((c, k) => moves(m, r, r, c, c, k + 1).length))));
+    drawKey(m);
+    $("rounds").replaceChildren(...m.rounds.map((_, r) => el("button", {
+      type: "button", textContent: r + 1, ariaLabel: `Round ${r + 1}`, onclick: () => go(r, r)
+    })));
+    $("file").textContent = `${m.file}.MOV`;
+    $("filePer").textContent = m.per;
+    $("suggests").hidden = m.suggests === null;
+    $("suggests").textContent = m.suggests === null ? "" : ` ACBLscore suggests ${m.suggests}. Change it to ${m.per}.`;
+    $("shotAbout").src = `acblscore/${m.file}-about.png`;
+    $("shotAbout").alt = `ACBLscore showing the description of ${m.file}: ${m.tables}-table ${m.name}, ${m.rounds.length} rounds of ${m.per} boards.`;
+    $("shotResult").src = `acblscore/${m.file}-result.png`;
+    $("shotResult").alt = `ACBLscore ranking of all ${2 * m.tables} pairs after ${m.rounds.length} rounds of ${m.file}${m.winners === 2 ? ", N-S and E-W separately" : ""}.`;
+    $("pairs").textContent = m.pairs;
+    $("boards").textContent = m.boards;
+    $("arrows").hidden = $("arrowsLabel").hidden = m.switchFrom === null;
+    $("why").hidden = $("whyLabel").hidden = m.switchFrom === null || m.pivots.length > 0;
+    $("whyShort").hidden = m.rounds.length > 3;
+    $("arrows").textContent = m.switchFrom === null ? "" : arrowText(m);
+    drawCompare();
+    draw();
+  }
+  function supply(m) {
+    if (m.copies === 1) return "";
+    const full = m.stock.map((g, c) => (g.length === m.setCount ? c : -1)).filter((c) => c >= 0);
+    const part = m.stock.map((g, c) => c).filter((c) => !full.includes(c));
+    if (!part.length) return ` Needs ${full.length === 2 ? "two" : "three"} sets of boards, ${list(full.map(letter))}.`;
+    return ` Needs a full set ${list(full.map(letter))}, plus boards ${list(m.stock[part[0]].map((s) => boardRange(m, s)))} from sets ${list(part.map(letter))}.`;
+  }
+  const inRange = (r) => r >= 0 && r < movement().rounds.length;
+  // Boards and players may be at most one round apart.
+  const allowed = (b, p) => inRange(b) && inRange(p) && Math.abs(b - p) <= 1;
+
+  // Players walk a shallow arc that always bows upward, so there and back share one path.
+  function arc([ax, ay], [bx, by]) {
+    const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1;
+    const up = dx > 0.5 ? 1 : dx < -0.5 ? -1 : dy > 0 ? 1 : -1;
+    const bow = 4 * Math.min(48, d * 0.13) * up;
+    return (s) => [ax + dx * s + (dy / d) * bow * s * (1 - s), ay + dy * s - (dx / d) * bow * s * (1 - s)];
+  }
+  const glide = (u) => u * u * (3 - 2 * u);
+  const unglide = (s) => 0.5 - Math.sin(Math.asin(1 - 2 * s) / 3);
+  const TIME = 1100;
+
+  /* Redraw at the new position, then slide every token from where it was. */
+  function go(b, p) {
+    if (!allowed(b, p)) return;
+    // Where each token's centre is, and whether it is a board turned for switched arrows.
+    const place = (n) => { const q = n.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, n.classList.contains("turned") ? 90 : 0]; };
+    const places = () => new Map([...document.querySelectorAll("[data-token]")].map((n) => [n.dataset.token, place(n)]));
+    const order = () => new Map([...document.querySelectorAll("[data-token]")].map((n, i) => [n.dataset.token, i + 3]));
+    const before = places();
+    const walked = p - state.players;
+    // Moving a collected pile across is a second leg, after the tables have moved.
+    const later = Math.max(b, state.boards);
+    const refill = Math.abs(b - state.boards) === 1 && movement().side.some((s) => s.steps[later].held);
+    let between = null, layers = null;
+    if (refill && !calm.matches) {
+      state.boards = later; state.players = p;
+      draw(true);
+      between = places(); layers = order();
+    }
+    state.boards = b; state.players = p;
+    draw(false, walked === 1 && !calm.matches);
+    if (calm.matches) return;
+    const ease = "cubic-bezier(.45,0,.25,1)";
+    [...document.querySelectorAll("[data-token]")].map((n) => {
+      const to = place(n);
+      const offset = (map) => { const q = map.get(n.dataset.token); return q ? q.map((v, i) => v - to[i]) : [0, 0, 0]; };
+      return [n, ...[before, between].filter(Boolean).map(offset)];
+    }).filter(([, ...legs]) => legs.some(([x, y, turn]) => turn || Math.hypot(x, y) > 1)).forEach(([n, from, mid]) => {
+      const at = ([x, y, turn = 0], extra) => ({ transform: `translate(${x}px, ${y}px) rotate(${turn}deg)`, easing: ease, ...extra });
+      const under = mid && { zIndex: layers.get(n.dataset.token) };   // keep pile order while it slides
+      const walk = Math.abs(walked) === 1 && !mid && !n.dataset.token.startsWith("boards");
+      const path = walk && arc(from, [0, 0]);
+      const frames = walk ? Array.from({ length: 25 }, (_, k) => at(path(glide(k / 24)), { easing: "linear" })) : mid ? [at(from, under), at(mid, { offset: 0.45, ...under }), at(mid, { offset: 0.55, ...under }), at([0, 0], under)] : [at(from), at([0, 0])];
+      n.classList.add("moving");
+      if (from[2] || (mid && mid[2])) {   // the numbers stay upright while the board turns
+        const upright = frames.map((f) => ({ ...f, transform: `rotate(${-Number(f.transform.match(/rotate\((.+)deg/)[1])}deg)` }));
+        n.querySelector("b").animate(upright, { duration: mid ? 2400 : TIME });
+      }
+      n.animate(frames, { duration: mid ? 2400 : TIME }).onfinish = () => n.classList.remove("moving");
+    });
+  }
+  // One half-step at a time: boards, then players, and the reverse going back.
+  function step(d) {
+    const { boards: b, players: p } = state;
+    if (d > 0) b > p ? go(b, p + 1) : go(b + 1, p);
+    else p >= b && inRange(p - 1) ? go(b, p - 1) : go(b - 1, p);
+  }
+  function follow(pair) {
+    state.pair = state.pair === pair ? null : pair;
+    draw();
+  }
+
+  const tint = (m, pair) => (m.still.has(pair) ? "still" : number(pair) % 2 ? "odd" : "even");
+
+  function player(m, pair, side) {
+    const lead = side === "N" || side === "E";   // one keyboard stop per pair
+    const node = el(lead ? "button" : "span", {
+      className: `player ${side} ${tint(m, pair)}${pair === state.pair ? " on" : ""}`, onclick: () => follow(pair)
+    }, el("b", { textContent: number(pair) }));
+    if (lead) {
+      node.type = "button";
+      node.dataset.key = pair;
+      node.setAttribute("aria-label", `Follow ${label(m, pair)}`);
+      node.setAttribute("aria-pressed", pair === state.pair);
+    } else node.setAttribute("aria-hidden", "true");
+    node.dataset.token = `${pair}/${lead ? 1 : 2}`;
+    return node;
+  }
+  // Boards are longer north to south, with an arrow at the north end.
+  function stack(m, set, copy, turned) {
+    const node = el("div", { className: `stack set${letter(copy)}${turned ? " turned" : ""}` },
+      el("b", {}, boardRange(m, set), m.copies > 1 ? el("small", { textContent: letter(copy) }) : ""));
+    node.style.setProperty("--n", m.per);
+    node.dataset.token = `boards/${copy}/${set}`;
+    return node;
+  }
+
+  /* What still has to leave this table before the next round. */
+  function moves(m, b, p, onTable, seated, t) {
+    const out = [];
+    const last = m.rounds.length - 1;
+    if (p < last && p <= b) [[seated.ns, "N-S"], [seated.ew, "E-W"]].forEach(([pair, dir]) => {
+      const to = seatOf(m, p + 1, pair);
+      if (to.table === t && to.dir === dir) return;
+      out.push([pair, label(m, pair), to.table === t ? `to ${to.dir}` : `to table ${to.table}${to.dir === dir ? "" : ` ${to.dir}`}`]);
+    });
+    if (b < last && b <= p) {
+      const i = m.rounds[b + 1].findIndex((c) => c.set === onTable.set && c.copy === onTable.copy);
+      if (i + 1 !== t) out.push([null, "Boards", i >= 0 ? `to table ${i + 1}` : m.side.length ? "to collecting" : m.stands.length ? "to bye-stand" : "to side table"]);
+    }
+    return out;
+  }
+
+  function drawTable(m, i) {
+    const t = i + 1, b = state.boards, p = state.players;
+    const seated = m.rounds[p][i], onTable = m.rounds[b][i];
+    return el("article", {},
+      el("div", { className: "felt" }, el("h3", { textContent: `Table ${t}` }),
+        player(m, seated.ns, "N"), player(m, seated.ew, "W"), stack(m, onTable.set, onTable.copy, switched(m, b, t)),
+        player(m, seated.ew, "E"), player(m, seated.ns, "S")),
+      el("ul", { className: "moves" },
+        ...moves(m, b, p, onTable, seated, t).map(([pair, who, where]) => el("li", { className: pair && pair === state.pair ? "on" : "" },
+          el("b", { textContent: who }), el("span", { textContent: where }))),
+        m.pivots.length && switched(m, p, t) ? el("li", { className: "turn", textContent: `Arrows switched: ${label(m, seated.ns)} scores as E-W` }) : ""));
+  }
+
+  function pile(name, copy, sets, most) {
+    const box = el("div", { className: "pile" }, ...sets.map((s) => stack(movement(), s, copy)));
+    box.style.setProperty("--rows", Math.max(3, Math.ceil(most / 2)));
+    return el("article", {}, el("div", { className: `felt stand sideTable set${letter(copy)}` }, el("h3", { textContent: `${name} table ${letter(copy)}` }), box));
+  }
+
+  // Two equal groups each start on a fresh row, in as few rows as will fit.
+  function arrange() {
+    const m = movement(), room = $("room");
+    const split = m.side.length === 2 && m.side[0].first === 1;
+    room.classList.toggle("split", split);
+    if (!split) return;
+    const second = room.querySelectorAll(".sideTable")[2];
+    if (second) second.parentNode.classList.add("fresh");
+    const cards = m.side[0].last + 2;
+    const fit = Math.max(2, Math.floor((room.clientWidth + 16) / 181));
+    room.style.setProperty("--cols", Math.ceil(cards / Math.ceil(cards / fit)));
+  }
+
+  /* Breadcrumbs for the followed pair: solid so far, hollow still to come, with the
+     round number at every seat. The trail runs between its N or E players. */
+  function drawTrails(reveal) {
+    const m = movement(), p = state.players, room = $("room");
+    const svg = (tag, attrs) => {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+      return n;
+    };
+    room.querySelectorAll(".crumbs").forEach((n) => n.remove());
+    const base = room.getBoundingClientRect();
+    const felts = [...room.querySelectorAll(".felt:not(.stand)")].map((f) => ["N", "E"].map((d) => {
+      const b = f.querySelector(`.${d}`), r = b.getBoundingClientRect();
+      return [r.left - base.left + r.width / 2, r.top - base.top + r.height / 2];
+    }));
+    const spot = (seat) => felts[seat.table - 1][seat.dir === "N-S" ? 0 : 1];
+    const layer = svg("svg", { class: "crumbs", "aria-hidden": "true" });
+    const labels = svg("svg", { class: "crumbs labels", "aria-hidden": "true" });
+    const lay = (pair, r, kind, fresh) => {
+      const a = spot(seatOf(m, r - 1, pair)), b = spot(seatOf(m, r, pair));
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (d < 1) return;
+      const path = arc(a, b), count = Math.max(4, Math.round(d / 11));
+      for (let k = 1; k < count; k++) {
+        const [cx, cy] = path(k / count);
+        const dot = svg("circle", { cx, cy, r: 3, class: kind });
+        layer.append(dot);
+        if (fresh) dot.animate([{ opacity: 0 }, { opacity: 0 }], { duration: unglide(k / count) * TIME });
+      }
+    };
+    if (state.pair !== null && !m.still.has(state.pair)) {
+      const visits = new Map();
+      m.rounds.forEach((_, r) => {
+        const s = seatOf(m, r, state.pair), key = s.table + s.dir;
+        visits.set(key, [...(visits.get(key) || []), r]);
+        if (r) lay(state.pair, r, r <= p ? "route" : "route ahead", reveal && r === p);
+      });
+      visits.forEach((rs) => {
+        const seat = seatOf(m, rs[0], state.pair), [x, y] = spot(seat);
+        const text = rs.map((r) => r + 1).join(", "), w = Math.max(18, text.length * 7 + 8);
+        const [cx, cy] = seat.dir === "N-S" ? [x + 21 + w / 2, y - 6] : [x, y + 31];
+        const g = svg("g", { class: rs.includes(p) ? "round here" : rs[0] < p ? "round" : "round ahead" });
+        const t = svg("text", { x: cx, y: cy + 4.5 });
+        t.textContent = text;
+        g.append(svg("rect", { x: cx - w / 2, y: cy - 9, width: w, height: 18, rx: 9 }), t);
+        labels.append(g);
+      });
+    }
+    room.prepend(layer);
+    room.append(labels);
+    trailSize = `${room.clientWidth}x${room.clientHeight}`;
+  }
+  let trailSize = "";
+  function refit() {
+    arrange();
+    if (trailSize !== `${$("room").clientWidth}x${$("room").clientHeight}`) drawTrails();
+  }
+
+  function drawKey(m) {
+    const pairs = [...new Set(m.rounds[0].flatMap((c) => [c.ns, c.ew]).map((x) => tint(m, x)))];
+    const words = { still: "Stationary pair", odd: "Moving pair, odd", even: "Moving pair, even" };
+    $("key").replaceChildren(
+      ...["still", "odd", "even"].filter((k) => pairs.includes(k)).map((k) => el("li", {}, el("i", { className: k }), words[k])),
+      ...m.stock.map((_, c) => el("li", {}, el("i", { className: `chip set${letter(c)}` }), m.copies > 1 ? `Board set ${letter(c)}` : "Boards")));
+  }
+
+  // `hold` shows a collecting pile just before it moves across.
+  function draw(hold, reveal) {
+    const m = movement(), b = state.boards, p = state.players, R = m.rounds.length;
+    const active = document.activeElement;
+    const focus = active && active.dataset ? active.dataset.key : null;
+    $("now").textContent = b === p ? `Round ${p + 1} of ${R}` : `Boards at round ${b + 1}, players at round ${p + 1}`;
+    $("boardsNext").disabled = !allowed(b + 1, p);
+    $("boardsBack").disabled = !allowed(b - 1, p);
+    $("playersNext").disabled = !allowed(b, p + 1);
+    $("playersBack").disabled = !allowed(b, p - 1);
+    if (active && active.disabled) {   // keep keyboard users on the same direction
+      const other = $(active.id.startsWith("boards") ? active.id.replace("boards", "players") : active.id.replace("players", "boards"));
+      if (!other.disabled) other.focus({ preventScroll: true });
+    }
+    [...$("rounds").children].forEach((n, i) => i === p ? n.setAttribute("aria-current", "step") : n.removeAttribute("aria-current"));
+
+    const turn = switching(m, Math.max(b, p));
+    $("notice").hidden = !turn;
+    $("notice").textContent = turn ? arrowText(m) : "";
+
+    const cards = [];
+    m.rounds[p].forEach((_, i) => {
+      const t = i + 1;
+      const pilesAt = (end) => m.side.filter((s) => s[end] === t).forEach((s) => {
+        const now = s.steps[b], held = hold && now.held;
+        cards.push(end === "first" ? pile("Collecting", s.copy, held || now.back, s.most) : pile("Distributing", s.copy, held ? [] : now.out, s.most));
+      });
+      pilesAt("first");
+      cards.push(drawTable(m, i));
+      pilesAt("last");
+      m.stands.filter((s) => s.after === t).forEach((s) => cards.push(el("article", {},
+        el("div", { className: "felt stand" }, el("h3", { textContent: "Bye-stand" }), stack(m, (s.index + b) % m.setCount + 1, 0)))));
+    });
+    // Howells have no steady flow, so their waiting boards sit on one side table.
+    const used = new Set(m.rounds[b].map((c) => `${c.copy}/${c.set}`));
+    const idle = m.side.length || m.stands.length ? [] : m.stock.map((groups, c) => groups.filter((s) => !used.has(`${c}/${s}`)));
+    $("room").style.setProperty("--lines", m.lines);
+    $("room").replaceChildren(...cards);
+    arrange();
+    $("side").replaceChildren(...idle.map((sets, c) => m.stock[c].length && (sets.length || c) ? el("section", { className: "side" },
+      el("h3", { textContent: m.copies > 1 ? `Side table, set ${letter(c)}` : "Side table" }),
+      el("div", {}, ...sets.map((s) => stack(m, s, c)))) : "").filter(Boolean));
+    if (!hold) drawTrails(reveal);
+    if (focus) { const n = $("room").querySelector(`[data-key="${focus}"]`); if (n) n.focus({ preventScroll: true }); }
+
+    if (state.pair === null) $("trail").textContent = "Select a pair to see its whole route.";
+    else {
+      const seats = m.rounds.map((_, k) => seatOf(m, k, state.pair));
+      const fixed = seats.every((s) => s.table === seats[0].table && s.dir === seats[0].dir);
+      const changes = new Set(seats.map((s) => s.dir)).size > 1;
+      const path = fixed ? `stays at table ${seats[0].table}.`
+        : `plays at tables ${seats.map((s) => s.table + (changes && s.dir === "N-S" ? " (N-S)" : "")).join(", ")}.`;
+      $("trail").replaceChildren(`${label(m, state.pair)} ${path}`,
+        el("button", { type: "button", textContent: "Clear", onclick: () => follow(state.pair) }));
+    }
+  }
+
+  function drawCompare() {
+    $("compareTitle").textContent = `Movements for ${state.tables} tables`;
+    const heads = ["Movement", "Rounds", "Each pair plays", "Opponents met", "Winners", "Board sets", "ACBLscore file"];
+    const rows = state.options.map((m, i) => el("tr", {},
+      el("th", { scope: "row" }, i === state.pick ? m.name : el("button", {
+        type: "button", textContent: m.name, onclick: () => { setMovement(i); $("movement").focus({ preventScroll: true }); }
+      })),
+      ...[`${m.rounds.length} of ${m.per} boards`, m.inPlay > m.played ? `${m.played} of ${m.inPlay} boards` : `All ${m.played} boards`,
+        `${m.met} of ${m.field}`, m.winners === 1 ? "One" : "N-S and E-W", m.copies, m.file].map((v) => el("td", { textContent: v }))));
+    $("compare").replaceChildren(
+      el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { scope: "col", textContent: h })))),
+      el("tbody", {}, ...rows));
+  }
+
+  for (let n = 3; n <= 20; n++) $("tables").add(new Option(n, n));
+  $("tables").value = state.tables;
+  $("tables").onchange = (e) => setTables(Number(e.target.value));
+  $("movement").onchange = (e) => setMovement(Number(e.target.value));
+  $("boardsNext").onclick = () => go(state.boards + 1, state.players);
+  $("boardsBack").onclick = () => go(state.boards - 1, state.players);
+  $("playersNext").onclick = () => go(state.boards, state.players + 1);
+  $("playersBack").onclick = () => go(state.boards, state.players - 1);
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("select, .scroll")) return;
+    if (e.key === "ArrowRight") step(1);
+    if (e.key === "ArrowLeft") step(-1);
+  });
+  setTables(state.tables);
+  new ResizeObserver(refit).observe($("room"));
+})();

@@ -1,0 +1,31 @@
+# Bridge Movement Viewer
+
+An animated viewer for duplicate bridge pair movements that play 24 or 25 boards, at 3 to 20 tables.
+
+Live page: https://bridge-movements.pplx.app
+
+Choose a table count and a movement, then step the boards and the players through each round. Select a pair to see its route. Every movement has a matching ACBLscore movement file in [PAIRS24.zip](movement-viewer/PAIRS24.zip); the README inside it explains how to install and use the files.
+
+## What is here
+
+| Path | Contents |
+| --- | --- |
+| `movement-viewer/` | The web page: plain HTML, CSS and JavaScript, no build step. `movements.js` holds the schedules. |
+| `movement-viewer/acblscore/` | Pictures of each movement's description and test game in ACBLscore. The test scores are made up. |
+| `movement-files/build.cjs` | Writes `PAIRS24.zip` from the schedules in `movements.js`. |
+| `movement-files/verify.py` | Optional: reads the files back with [BridgeMats](https://web.mit.edu/mitdlbc/www/bridgemats/index.html). |
+| `movement-viewer-tests/check.cjs` | Checks the schedules, the zip and the pictures. |
+| `movement-viewer.FLOWS.md` | What to try by hand after a change. |
+| `24-board-pair-movements.md` | The recommended schedules, written out, with sources. |
+| `acblscore-odd-size-setup-sheets.md` | Table-by-table sheets for 6, 9, 13, 15, 17 and 19 tables. |
+
+## Working on it
+
+Open `movement-viewer/index.html` in a browser. After changing a schedule, with Node and Python 3 installed:
+
+```
+node movement-files/build.cjs
+node movement-viewer-tests/check.cjs
+```
+
+After changing `app.js`, `style.css` or `movements.js`, also change the `?v=` value in `index.html` so browsers load the new version.

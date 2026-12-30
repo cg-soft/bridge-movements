@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge Movement Viewer</title>
+<meta name="description" content="Step through 24- and 25-board duplicate bridge pair movements for 3 to 20 tables.">
+<link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap">
+<link rel="stylesheet" href="style.css?v=6ecfe70f">
+</head>
+<body>
+<a class="skip" href="#room">Skip to the tables</a>
+<header class="top">
+  <h1>Bridge movement viewer</h1>
+  <div class="pickers">
+    <label>Tables <select id="tables"></select></label>
+    <label>Movement <select id="movement"></select></label>
+  </div>
+</header>
+<nav class="stepper" aria-label="Rounds">
+  <p id="now" aria-live="polite"></p>
+  <div class="step" role="group" aria-label="Boards">
+    <button id="boardsBack" class="back" type="button" aria-label="Move boards back"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1 3 6l5 5"/></svg></button>
+    <button id="boardsNext" type="button">Move boards</button>
+  </div>
+  <div class="step" role="group" aria-label="Players">
+    <button id="playersBack" class="back" type="button" aria-label="Move players back"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1 3 6l5 5"/></svg></button>
+    <button id="playersNext" type="button">Move players</button>
+  </div>
+  <div id="rounds" class="rounds"></div>
+</nav>
+<main>
+  <p id="facts" class="facts"></p>
+  <p id="notice" class="notice" hidden></p>
+  <ul id="key" class="key" aria-label="Colours"></ul>
+  <p id="trail" class="trail" aria-live="polite"></p>
+  <section id="room" class="room" aria-label="Tables" tabindex="-1"></section>
+  <div id="side"></div>
+  <section class="how">
+    <h2>How it moves</h2>
+    <dl>
+      <dt>Pairs</dt><dd id="pairs"></dd>
+      <dt>Boards</dt><dd id="boards"></dd>
+      <dt id="arrowsLabel">Arrows</dt><dd id="arrows"></dd>
+      <dt id="whyLabel">Why so few</dt><dd id="why">Switching about one board in eight lets each pair compete about as much with the pairs that sat the other way as with those that sat the same way. Switching more, such as half the boards, makes the ranking less fair. The <a href="https://www.ebu.co.uk/documents/cmh/Club%20Duplicate%20Pairs.pdf" target="_blank" rel="noopener">English Bridge Union</a> advises switching the last round, or the last two if there are more than 11. <a href="https://bridgensw.com.au/preferred-movements/" target="_blank" rel="noopener">Bridge NSW</a> gives the same one-in-eight figure, and <a href="https://www.blakjak.org/why_1in8.htm" target="_blank" rel="noopener">Why only 1 in 8?</a> works through the math.<span id="whyShort" hidden> With only three rounds, even one switched round is a third of the boards, so for one winner the Howell is the better choice.</span></dd>
+      <dt>ACBLscore</dt><dd>Use <b id="file"></b> with <span id="filePer"></span> boards per round.<strong id="suggests" hidden></strong> <a href="PAIRS24.zip" download>Download all the movement files</a> (zip), open it, and copy the PAIRS24 folder into C:\ACBLSCOR\MOV. In ACBLscore, choose External as the movement, then “Specify a different location for movement files” at the end of the list, enter C:\ACBLSCOR\MOV\PAIRS24 and pick the file.
+        <details class="shot"><summary>Movement description in ACBLscore</summary><img id="shotAbout" loading="lazy" alt=""></details>
+        <details class="shot"><summary>Final result of the test game</summary><p>Played in ACBLscore 8.33 with made-up scores.</p><img id="shotResult" loading="lazy" alt=""></details>
+      </dd>
+    </dl>
+  </section>
+  <section class="compare">
+    <h2 id="compareTitle"></h2>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="compareTitle"><table id="compare"></table></div>
+  </section>
+</main>
+<footer>
+  <p>The 3, 4 and 5 table Howells were made for this page and may not match published guide cards, so don’t mix the two.</p>
+  <p>Sources: <a href="https://bridgewinners.com/article/view/24-board-movements/" target="_blank" rel="noopener">24-Board Movements by John Torrey</a>, <a href="https://www.bridgewebs.com/crowborough/Pair%20Movements.htm" target="_blank" rel="noopener">Crowborough Bridge Club pair movements</a> and the <a href="http://web2.acbl.org/documentlibrary/clubs/cdHandbook.pdf" target="_blank" rel="noopener">ACBL Club Directors’ Handbook</a>.</p>
+</footer>
+<script src="movements.js?v=6ecfe70f"></script>
+<script src="app.js?v=6ecfe70f"></script>
+</body>
+</html>

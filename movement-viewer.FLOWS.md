@@ -1,0 +1,34 @@
+# Main flows
+
+## Choose tables and movement
+- Start: index.html (opens on 10 tables, Web). Choose a table count, then a movement.
+- Expect: that many tables, "Round 1 of N", matching comparison table and explanation.
+
+## Step boards and players separately
+- Steps: "Move boards", then "Move players"; the back arrows undo each. Arrow keys do one half-step.
+- Expect: tokens slide; status reads "Boards at round 2, players at round 1", then "Round 2 of N". Neither gets more than one round ahead.
+
+## Follow a pair
+- Steps: click a player. Expect: both halves highlighted, "plays at tables ..." line; Clear removes it.
+
+## Jump to a round / comparison table
+- Steps: round number button (desktop); movement name in the comparison table. Expect: that round or movement.
+
+## Side tables
+- Steps: 10 tables, Web; step forward to round 4.
+- Expect: new boards come from "Distributing table", used ones land on "Collecting table"; on reaching round 4 the empty distributing table is refilled from the collecting one. Stepping back reverses it. Howells keep a single side table; 6, 7 and 11 tables keep bye-stands.
+
+## Breadcrumb trails
+- Steps: move players with no pair selected. Expect: no trails.
+- Steps: select a moving pair. Expect: only its route, with a round number at each seat; solid up to now, hollow ahead. Clear removes it.
+
+## Board direction and one-winner movements
+- Boards are longer north to south, arrow at the north end; numbers stay upright.
+- Steps: choose any "One-winner ..." movement and go to the last round (last two when there are 12).
+- Expect: boards turn a quarter turn as they arrive, players keep their seats, a notice names the switched rounds; stepping back turns them upright. Hesitation movements turn the boards in the last round except at the pivot tables.
+
+## ACBLscore files
+- After any schedule change run `node movement-files/build.cjs`, then the check.
+- Steps: change tables or movement. Expect: the ACBLscore line names that file and its boards per round. The download link gives PAIRS24.zip.
+- Steps: open "Movement description in ACBLscore" and "Final result of the test game", then change movement. Expect: both start closed, stay open once opened, and always show the selected file; every pair is ranked (N-S and E-W separately for two winners).
+- Steps: choose the 3, 4, 19 or 20 table Mitchell (either version). Expect: a bold note giving ACBLscore's wrong boards per round and the right number. No other movement shows it.

@@ -1,0 +1,12 @@
+# Only the project's own files are tracked.
+/*
+!/.gitignore
+!/README.md
+!/24-board-pair-movements.md
+!/acblscore-odd-size-setup-sheets.md
+!/movement-viewer.FLOWS.md
+!/movement-viewer/
+!/movement-files/
+!/movement-viewer-tests/
+/movement-files/PAIRS24/
+__pycache__/
