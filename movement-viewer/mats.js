@@ -27,19 +27,19 @@
   function boardsAt(m, r, c, piles) {
     const i = m.rounds[r].findIndex((x) => x.set === c.set && x.copy === c.copy);
     if (i >= 0) return i + 1;
-    if (m.side.length) return `${piles} table${m.copies > 1 ? ` ${letter(c.copy)}` : ""}`;
+    if (m.side.length) return piles + (m.copies > 1 ? ` ${letter(c.copy)}` : " table");
     return m.stands.length ? "bye-stand" : `side table${m.copies > 1 ? ` ${letter(c.copy)}` : ""}`;
   }
 
-  // One line for the players on a side: where they go, with any exceptions.
+  // What the players on a side are told: where they go, then an exception if there is one.
   function summary(nexts) {
     const count = {};
     nexts.forEach((x) => { count[x] = (count[x] || 0) + 1; });
     const usual = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
-    const odd = nexts.map((x, r) => (x === usual ? null : `after round ${r + 1}: ${x}`)).filter(Boolean);
-    if (odd.length > 1 || (odd.length && nexts.length < 3)) return "Next seat: see the chart";
+    const odd = nexts.map((x, r) => (x === usual ? null : `After round ${r + 1}: ${x}`)).filter(Boolean);
+    if (odd.length > 1 || (odd.length && nexts.length < 3)) return ["Next seat: see the chart"];
     const main = usual === "stay" ? "Stay here" : `Next: ${usual}`;
-    return odd.length ? `${main} (${odd[0]})` : main;
+    return [main, ...odd];
   }
 
   function matsFor(m) {
@@ -63,11 +63,11 @@
         return row;
       });
       if (half) notes.push("Half-table: leave N-S empty. The E-W pair sits out the round, then moves on." + (rows[0].boards ? " Don’t play the boards here; just pass them on." : ""));
-      Object.entries(from).map(([place, rounds]) => [/ [ABC]$/.test(place) ? place : `the ${place}`, rounds]).forEach(([place, rounds]) => notes.push(rounds.length === last ? `Take new boards from ${place}.`
+      Object.entries(from).map(([place, rounds]) => [/ [ABC]$/.test(place) ? place.replace(/^distributing /, "distributing table ") : `the ${place}`, rounds]).forEach(([place, rounds]) => notes.push(rounds.length === last ? `Take new boards from ${place}.`
         : `Take the boards for round${rounds.length > 1 ? "s" : ""} ${list(rounds)} from ${place}.`));
       if (rows.some((x) => x.turn)) notes.push("Turn: turn the board a quarter turn to switch the arrows. Keep your seats. The pair sitting N-S plays the E-W cards.");
       return { title: `Table ${table}`, table, rows, notes,
-        seats: { ns: half ? "Leave empty" : summary(rows.slice(0, last).map((x) => x.next.ns)), ew: summary(rows.slice(0, last).map((x) => x.next.ew)) } };
+        seats: { ns: half ? ["Leave empty"] : summary(rows.slice(0, last).map((x) => x.next.ns)), ew: summary(rows.slice(0, last).map((x) => x.next.ew)) } };
     });
     // With a late pair, a half-table where one pair waits each round.
     if (m.latePair) mats.push({ title: "Half-table", table: null, notes: ["The pair shown sits out the round."], seats: null,
@@ -96,7 +96,7 @@
 
   const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
   const turnMark = (row) => (row.turn ? [" ", el("small", { textContent: "turn" })] : []);
-  // Lines may break before a direction or after "collecting", but nowhere else.
+  // Lines may break before a direction, or before "table".
   const words = (text) => text.split(/ (?=N-S|E-W|table )/).flatMap((part, i) => [i ? " " : "", el("span", { className: "whole", textContent: part })]);
 
   function sheets(m) {
@@ -125,17 +125,17 @@
           el("th", { colSpan: cols.length, className: "next", textContent: "After the round, go to" })),
         el("tr", {}, ...cols.map(([, h], i) => el("th", { className: i ? "" : "next", textContent: h })))),
       el("tbody", {}, ...mat.rows.map((row, r) => el("tr", {}, el("th", { textContent: r + 1 }),
-        ...cols.map(([k]) => el("td", { className: "now" }, dash(row[k]), ...(k === "boards" ? turnMark(row) : []))),
+        ...cols.map(([k]) => el("td", { className: "now" }, el("span", { className: "whole" }, dash(row[k])), ...(k === "boards" ? turnMark(row) : []))),
         ...(row.next ? cols.map(([k], i) => el("td", { className: i ? "" : "next" }, ...words(dash(row.next[k]))))
           : [el("td", { colSpan: cols.length, className: "next", textContent: "End of the game" })])))));
     const middle = el("div", { className: "middle" },
       el("header", {}, el("h2", { textContent: mat.title }),
         el("p", {}, el("b", { textContent: `${size(m)}, ${m.name}` }), `${m.rounds.length} rounds of ${m.per} boards`)),
-      chart, ...mat.notes.map((text) => el("p", { className: "note", textContent: text })));
-    middle.style.setProperty("--rows", mat.rows.length + 2);
+      chart, el("div", {}, ...mat.notes.map((text) => el("p", { className: "note", textContent: text }))));
     // Each side's words face the player sitting there.
     const sides = mat.seats ? [["North", "ns"], ["West", "ew"], ["East", "ew"], ["South", "ns"]].map(([name, k]) =>
-      el("p", { className: `seat ${name.toLowerCase()}` }, el("b", { textContent: name }), el("span", { textContent: mat.seats[k] }))) : [];
+      el("p", { className: `seat ${name.toLowerCase()}` }, el("span", {}, el("b", { textContent: name }), mat.seats[k][0]),
+        ...mat.seats[k].slice(1).map((text) => el("small", { textContent: text })))) : [];
     return el("section", { className: "mat" }, ...sides, middle);
   }
 

@@ -63,7 +63,7 @@ for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLate
   ok(q.turn===(!h&&m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(i+1)),name+' turn');ok(!q.next===(r===R-1),name+' end');if(!q.next)return;
   for(const s of['ns','ew']){const x=q.next[s];if(x===null){ok(h&&s==='ns',name+' empty seat');continue}if(x==='sit out'){ok(num(m.sitsOut[r+1])===q[s],name+' sit-out');continue}
    const t=x.match(/^table (\d+)/),to=t?+t[1]:i+1,side=/N-S/.test(x)?'ns':/E-W/.test(x)?'ew':s;ok(M[to-1].rows[r+1][side]===q[s],`${name} ${q[s]} lost after R${r+1}`)}
-  const y=q.next.boards;if(y===null)return;const t=y.match(/^table (\d+)$/);if(y==='stay'||t)ok(M[t?t[1]-1:i].rows[r+1].boards===q.boards,name+' boards lost');else ok(!M.some(k=>k.rows[r+1].boards===q.boards)&&/^(collecting table|side table|bye-stand)/.test(y),name+' boards place')});
+  const y=q.next.boards;if(y===null)return;const t=y.match(/^table (\d+)$/);if(y==='stay'||t)ok(M[t?t[1]-1:i].rows[r+1].boards===q.boards,name+' boards lost');else ok(!M.some(k=>k.rows[r+1].boards===q.boards)&&/^(collecting [ABC]$|side table|bye-stand)/.test(y),name+' boards place')});
  if(m.latePair)M[m.tables].rows.forEach((q,r)=>{ok(q.out===num(m.sitsOut[r]),name+' half');if(q.next){const [,t,d]=q.next.out.match(/^table (\d+) (.*)$/);ok(M[t-1].rows[r+1][d==='N-S'?'ns':'ew']===q.out,name+' half next')}})}
 console.log(`${pages} table mats for ${n} movements:`,bad?'FAIL':'ALL PASS')}
 if(bad)process.exitCode=1;

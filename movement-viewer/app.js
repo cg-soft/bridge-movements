@@ -409,7 +409,7 @@
      because some browsers return from print() before they have read the page. */
   function print(name, pages) {
     const m = movement(), title = document.title;
-    const paper = el("style", { textContent: "@page { size: portrait; margin: 8mm; }" });
+    const paper = el("style", { textContent: "@page { size: portrait; margin: 6mm; }" });
     $("mats").replaceChildren(...pages(m));
     document.head.append(paper);
     document.body.classList.add("printing");
