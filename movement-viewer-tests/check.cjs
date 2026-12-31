@@ -91,3 +91,14 @@ if(bad)process.exitCode=1;
  {const M=require('../movement-viewer/mats.js').matsFor(m);ok(M.length===7&&M.slice(0,6).every(x=>x.notes.some(n=>/all four together/.test(n))),'rover mat note')}
  console.log('two-way rover, meets '+m.metRange+', rover '+m.metLate+':',bad?'FAIL':'ALL PASS')}
 if(bad)process.exitCode=1;
+
+// A board set serving exactly one table has one side table; any other has a distributing and a collecting table.
+{const {withLatePair}=require('../movement-viewer/movements.js'),{matsFor}=require('../movement-viewer/mats.js');let n=0;const seen=[];
+for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;const name=T+' '+m.file;ok(!/two places|instead of one|up two/.test(m.pairs),name+' skip wording');let singles=0;
+ m.side.forEach(s=>{const at=new Set(m.rounds.flatMap(q=>q.flatMap((c,i)=>c.copy===s.copy?[i+1]:[]))),one=at.size===1;ok(!!s.single===one,name+' side table '+s.copy);if(!one)return;singles++;n++;const t=[...at][0];
+  s.steps.forEach((x,r)=>{ok(!x.held&&!x.back.length&&[...x.out,m.rounds[r][t-1].set].sort((a,b)=>a-b).join()===m.stock[s.copy].join(),name+' side table stock R'+(r+1))});
+  const M=matsFor(m)[t-1],place='side table '+'ABC'[s.copy];ok(M.rows.slice(0,-1).every(q=>q.next.boards===place)&&M.notes.includes(`Take new boards from ${place}.`),name+' side table mat')});
+ if(m.side.length){ok(/side table and puts used/.test(m.boards)===singles>0,name+' side table words');ok(/distributing/.test(m.boards)===m.side.some(s=>!s.single),name+' distributing words')}
+ if(singles&&m===b)seen.push(T+' '+m.file)}
+console.log(n+' single side tables ('+seen.join(', ')+'):',bad?'FAIL':'ALL PASS')}
+if(bad)process.exitCode=1;

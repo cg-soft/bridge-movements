@@ -61,9 +61,9 @@
     return (t, r) => mod(place[t] + r, order.length) + 1;
   }
 
-  // How a group of tables feeds from its own set, using two side tables.
+  // How a group of tables feeds from its own set: two side tables, or just one when it is a single table.
   const between = (from, to, set) => from === to ?
-    `Table ${from} has set ${set}. It takes new boards from the distributing table and puts used ones on the collecting table.` :
+    `Table ${from} has set ${set}. It takes new boards from its side table and puts used ones back there.` :
     `Tables ${from}-${to} have set ${set}. Boards go down one table. Table ${to} takes new boards from the distributing table, ` +
     `and table ${from} puts used ones on the collecting table.`;
   const REFILL = "When a distributing table runs out, the collected boards move across to it.";
@@ -72,11 +72,17 @@
 
   /* Follow each set's side tables round by round. `out` is the distributing
      pile (next to be taken last), `back` the collecting pile, and `held` the
-     collecting pile just before it was moved across to refill `out`. */
+     collecting pile just before it was moved across to refill `out`. A set that serves only
+     one table needs just one side table (`single`), and `out` is everything waiting there. */
   function piles(rounds, stock) {
     const on = (copy, r) => rounds[r].filter((c) => c.copy === copy).flatMap((c) => (c.rest ? [c.set, c.rest] : [c.set]));
     return stock.map((groups, copy) => {
       const last = rounds.length - 1;
+      const tables = rounds[0].map((c, i) => (c.copy === copy ? i + 1 : 0)).filter(Boolean);
+      if (tables.length === 1) {
+        const steps = rounds.map((_, r) => ({ out: groups.filter((x) => !on(copy, r).includes(x)).sort((x, y) => x - y), back: [], held: null }));
+        return { copy, single: true, first: tables[0], last: tables[0], steps, most: groups.length - 1 };
+      }
       const nextUse = (set, r) => { while (++r <= last) if (on(copy, r).includes(set)) return r; return Infinity; };
       const queue = (sets, r) => [...sets].sort((x, y) => nextUse(y, r) - nextUse(x, r) || y - x);
       const drawn = (r) => on(copy, r).filter((x) => !on(copy, r - 1).includes(x));
@@ -91,7 +97,6 @@
         if (!out.length && back.length && range(r + 1, last).some((k) => drawn(k).length)) { held = back; out = queue(back, r); back = []; }
         steps.push({ out, back, held });
       }
-      const tables = rounds[0].map((c, i) => (c.copy === copy ? i + 1 : 0)).filter(Boolean);
       return { copy, first: tables[0], last: tables[tables.length - 1], steps, most: Math.max(...steps.map((x) => Math.max(x.out.length, x.back.length, (x.held || []).length))) };
     }).filter((p) => p.most);
   }
@@ -103,7 +108,7 @@
       name: skip ? "Skip Mitchell" : "Mitchell", code: "M", per, winners: 2,
       rounds: rotate(T, R, ewSeats(T), stops(range(1, T)), skip, true),
       pairs: "N-S pairs stay put. E-W pairs go up one table each round" +
-        (skip && R > skip ? `, but up two after round ${skip}.` : "."),
+        (skip && R > skip ? `, but skip after round ${skip}.` : "."),
       boards: `Down one table. Table 1 sends its boards to table ${T}.`
     };
   }
@@ -176,7 +181,7 @@
       rounds: rotate(T, R, [...ewSeats(T), R + "N"],
         (t, r) => (t <= n ? mod(t - 1 + r, R) : mod(R - 2 + (T - t) - r, R)) + 1, R / 2),
       pairs: `N-S pairs stay put, except at table ${R}. E-W pairs go up one table. From E-W at table ${T}, ` +
-        `go to N-S at table ${R}, then E-W at table 1. After round ${R / 2}, move two places instead of one.`,
+        `go to N-S at table ${R}, then E-W at table 1. After round ${R / 2}, skip.`,
       boards: [`Tables 1-${R} have set A. Boards go down one table, and table 1 sends its boards to table ${R}.`,
         a ? between(R + 1, n, "B") : "", between(n + 1, T, a ? "C" : "B"), a ? REFILL : ""].filter(Boolean).join(" ")
     };
@@ -187,7 +192,7 @@
     return {
       name: "Web", code: "W", per: 24 / R, winners: 2, piles: true, copyOf: (t) => (t <= h ? 0 : 1),
       rounds: rotate(T, R, ewSeats(T), (t, r) => (t <= h ? mod(t - 1 + r, R) : mod(T - t - 1 - r, R)) + 1, R / 2, true),
-      pairs: `N-S pairs stay put. E-W pairs go up one table each round, but up two after round ${R / 2}.`,
+      pairs: `N-S pairs stay put. E-W pairs go up one table each round, but skip after round ${R / 2}.`,
       boards: halves(T)
     };
   }
@@ -200,10 +205,11 @@
       piles: true, copyOf: (t) => (t <= R ? 0 : t === T || R % 2 === 0 ? 1 : 2),
       rounds: rotate(T, R, ewSeats(T),
         (t, r) => (t <= R ? mod(t - 1 + r, R) : t === T - 1 ? r : R - 1 - r) + 1, skip, true),
-      pairs: "N-S pairs stay put. E-W pairs go up one table each round" + (skip ? `, but up two after round ${skip}.` : "."),
+      pairs: "N-S pairs stay put. E-W pairs go up one table each round" + (skip ? `, but skip after round ${skip}.` : "."),
       boards: `Tables 1-${R} have set A. Boards go down one table, and table 1 sends its boards to table ${R}. ` +
         `Table ${T - 1} takes the board groups in rising order from ${R % 2 ? "set C" : "set B"}. Table ${T} takes them in falling order from set B. ` +
-        `They take new boards from a distributing table and put used ones on a collecting table.${R % 2 ? "" : " " + REFILL}`
+        (R % 2 ? "Each takes new boards from its own side table and puts used ones back there." :
+          `They take new boards from a distributing table and put used ones on a collecting table. ${REFILL}`)
     };
   }
 
@@ -260,7 +266,7 @@
     else if (m.code === "HB") Object.assign(extra, { piles: false, copyOf: null, boards: down(R) });
     else if (m.code === "B" || (m.code === "HW" && T === R + 3)) Object.assign(extra, { copyOf: (t) => (t <= R ? 0 : 1),
       boards: `Tables 1-${R} have set A. Boards go down one table, and table 1 sends its boards to table ${R}. ` + (T - R === 2 ?
-        `Table ${T - 1} takes the board groups in rising order from set B. It takes new boards from the distributing table and puts used ones on the collecting table.` :
+        `Table ${T - 1} takes the board groups in rising order from set B. It takes new boards from its side table and puts used ones back there.` :
         `Tables ${R + 1} and ${T - 1} share set B: table ${R + 1} takes the board groups in rising order and table ${T - 1} in falling order. They take new boards from the distributing table and put used ones on the collecting table. ` + REFILL) });
     else own = false;
     const missing = m.rounds[0][table - 1].ns;

@@ -222,7 +222,7 @@
     });
     if (b < last && b <= p && onTable.copy >= 0) {
       const i = holder(m, b + 1, onTable.set, onTable.copy);
-      if (i + 1 !== t) out.push([null, "Boards", i >= 0 ? `to table ${i + 1}` : m.side.length ? "to collecting" : m.stands.length ? "to bye-stand" : "to side table"]);
+      if (i + 1 !== t) out.push([null, "Boards", i >= 0 ? `to table ${i + 1}` : m.side.some((s) => s.copy === onTable.copy && !s.single) ? "to collecting" : m.stands.length ? "to bye-stand" : "to side table"]);
     }
     return out;
   }
@@ -361,6 +361,7 @@
       const t = i + 1;
       const pilesAt = (end) => m.side.filter((s) => s[end] === t).forEach((s) => {
         const now = s.steps[b], held = hold && now.held;
+        if (s.single) { if (end === "last") cards.push(pile("Side", s.copy, now.out, s.most)); return; }
         cards.push(end === "first" ? pile("Collecting", s.copy, held || now.back, s.most) : pile("Distributing", s.copy, held ? [] : now.out, s.most));
       });
       pilesAt("first");

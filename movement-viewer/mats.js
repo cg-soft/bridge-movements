@@ -27,7 +27,7 @@
   function boardsAt(m, r, c, piles) {
     const i = m.rounds[r].findIndex((x) => x.copy === c.copy && (x.set === c.set || x.rest === c.set));
     if (i >= 0) return i + 1;
-    if (m.side.length) return piles + (m.copies > 1 ? ` ${letter(c.copy)}` : " table");
+    if (m.side.some((s) => s.copy === c.copy && !s.single)) return piles + (m.copies > 1 ? ` ${letter(c.copy)}` : " table");
     return m.stands.length ? "bye-stand" : `side table${m.copies > 1 ? ` ${letter(c.copy)}` : ""}`;
   }
 
