@@ -9,9 +9,11 @@
     return node;
   }
   const chosen = () => state.options[state.pick];
-  const movement = () => (state.late && Movements.withLatePair(chosen())) || chosen();
+  const movement = () => (state.late && !chosen().half && Movements.withLatePair(chosen())) || chosen();
   const boardRange = (m, set) => `${(set - 1) * m.per + 1}-${set * m.per}`;
   const label = (m, pair) => (m.winners === 2 ? pair : `Pair ${pair}`);
+  const sizeName = (n) => (n % 1 ? `${Math.floor(n)}½` : String(n));
+  const empty = (m, t) => m.half && m.half.table === t;
   const list = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
   const letter = (copy) => "ABC"[copy];
@@ -43,9 +45,10 @@
     $("movement").value = i;
     const m = chosen();
     $("facts").textContent = `${m.rounds.length} rounds of ${m.per} boards. Each pair plays ${m.played} boards` +
-      (m.inPlay > m.played ? `, out of ${m.inPlay} in play.` : ".") + supply(m) + ` ACBLscore file: ${m.file}.`;
+      (m.half ? ` (${m.played - m.per} with a sit-out)` : "") + (m.inPlay > m.played ? `, out of ${m.inPlay} in play.` : ".") +
+      (m.half ? ` Leave N-S at table ${m.half.table} empty${m.winners === 1 ? `: there is no pair ${m.half.missing}` : ""}.` : "") + supply(m) + ` ACBLscore file: ${m.file}.`;
     const same = (pair) => { const s = m.rounds.map((_, r) => seatOf(m, r, pair)); return s.every((x) => x.table === s[0].table && x.dir === s[0].dir); };
-    m.still = new Set(m.rounds[0].flatMap((c) => [c.ns, c.ew]).filter(same));
+    m.still = new Set(m.rounds[0].flatMap((c) => [c.ns, c.ew]).filter(same).filter((pair) => !m.half || pair !== m.half.missing));
     $("rounds").replaceChildren(...m.rounds.map((_, r) => el("button", {
       type: "button", textContent: r + 1, ariaLabel: `Round ${r + 1}`, onclick: () => go(r, r)
     })));
@@ -53,6 +56,9 @@
     $("filePer").textContent = m.per;
     $("suggests").hidden = m.suggests === null;
     $("suggests").textContent = m.suggests === null ? "" : ` ACBLscore suggests ${m.suggests}. Change it to ${m.per}.`;
+    $("phantom").hidden = !m.half;
+    $("phantom").textContent = m.half ? ` Set up ${m.tables} tables, answer Yes to Phantom Pair, and enter ${m.winners === 2 ? m.half.missing : `pair ${m.half.missing}`} as the missing pair.` : "";
+    $("late").hidden = $("shotGame").hidden = Boolean(m.half);
     $("shotAbout").src = `acblscore/${m.file}-about.png`;
     $("shotAbout").alt = `ACBLscore showing the description of ${m.file}: ${m.tables}-table ${m.name}, ${m.rounds.length} rounds of ${m.per} boards.`;
     $("shotResult").src = `acblscore/${m.file}-result.png`;
@@ -82,7 +88,7 @@
     m.lines = Math.max(...m.rounds.map((_, r) => Math.max(...m.rounds[r].map((c, k) => moves(m, r, r, c, c, k + 1).length))));
     if (!added && state.pair !== null && !m.rounds[0].some((c) => c.ns === state.pair || c.ew === state.pair)) state.pair = null;
     $("late").textContent = state.late ? "Remove the late pair" : "Add a late pair";
-    $("lateNote").hidden = !state.late;
+    $("lateNote").hidden = !state.late || Boolean(m.half);
     $("fileLate").hidden = $("lateSteps").hidden = !added;
     document.querySelectorAll(".lateFile").forEach((b) => { b.textContent = `${base.lateFile}.MOV`; });
     if (added) {
@@ -203,15 +209,15 @@
 
   /* What still has to leave this table before the next round. */
   function moves(m, b, p, onTable, seated, t) {
-    const out = [];
+    const out = [], skip = empty(m, t);
     const last = m.rounds.length - 1;
-    if (p < last && p <= b) [[seated.ns, "N-S"], [seated.ew, "E-W"]].forEach(([pair, dir]) => {
+    if (p < last && p <= b) [[seated.ns, "N-S"], [seated.ew, "E-W"]].slice(skip ? 1 : 0).forEach(([pair, dir]) => {
       const to = seatOf(m, p + 1, pair);
       if (to.table === t && to.dir === dir) return;
       if (to.out) { out.push([pair, label(m, pair), "sits out"]); return; }
       out.push([pair, label(m, pair), to.table === t ? `to ${to.dir}` : `to table ${to.table}${to.dir === dir ? "" : ` ${to.dir}`}`]);
     });
-    if (b < last && b <= p) {
+    if (b < last && b <= p && onTable.copy >= 0) {
       const i = m.rounds[b + 1].findIndex((c) => c.set === onTable.set && c.copy === onTable.copy);
       if (i + 1 !== t) out.push([null, "Boards", i >= 0 ? `to table ${i + 1}` : m.side.length ? "to collecting" : m.stands.length ? "to bye-stand" : "to side table"]);
     }
@@ -220,15 +226,16 @@
 
   function drawTable(m, i) {
     const t = i + 1, b = state.boards, p = state.players;
-    const seated = m.rounds[p][i], onTable = m.rounds[b][i];
+    const seated = m.rounds[p][i], onTable = m.rounds[b][i], half = empty(m, t);
     return el("article", {},
-      el("div", { className: "felt" }, el("h3", { textContent: `Table ${t}` }),
-        player(m, seated.ns, "N"), player(m, seated.ew, "W"), stack(m, onTable.set, onTable.copy, switched(m, b, t)),
-        player(m, seated.ew, "E"), player(m, seated.ns, "S")),
+      el("div", { className: `felt${half ? " half" : ""}` }, el("h3", { textContent: `Table ${t}` }),
+        half ? "" : player(m, seated.ns, "N"), player(m, seated.ew, "W"),
+        onTable.copy < 0 ? "" : stack(m, onTable.set, onTable.copy, switched(m, b, t)),
+        player(m, seated.ew, "E"), half ? el("p", { className: "sits", textContent: "Sits out" }) : player(m, seated.ns, "S")),
       el("ul", { className: "moves" },
         ...moves(m, b, p, onTable, seated, t).map(([pair, who, where]) => el("li", { className: pair && pair === state.pair ? "on" : "" },
           el("b", { textContent: who }), el("span", { textContent: where }))),
-        m.pivots.length && switched(m, p, t) ? el("li", { className: "turn", textContent: `Arrows switched: ${label(m, seated.ns)} scores as E-W` }) : ""));
+        m.pivots.length && switched(m, p, t) && !half ? el("li", { className: "turn", textContent: `Arrows switched: ${label(m, seated.ns)} scores as E-W` }) : ""));
   }
 
   // Where the odd pair out waits: first the late pair, then whoever it replaces.
@@ -318,7 +325,7 @@
   }
 
   function drawKey(m) {
-    const pairs = [...new Set([...m.rounds[0].flatMap((c) => [c.ns, c.ew]), ...(m.latePair ? [m.latePair] : [])].map((x) => tint(m, x)))];
+    const pairs = [...new Set([...m.rounds[0].flatMap((c) => [c.ns, c.ew]).filter((x) => !m.half || x !== m.half.missing), ...(m.latePair ? [m.latePair] : [])].map((x) => tint(m, x)))];
     const words = { still: "Stationary pair", odd: "Moving pair, odd", even: "Moving pair, even", late: "Late pair" };
     $("key").replaceChildren(
       ...["still", "odd", "even", "late"].filter((k) => pairs.includes(k)).map((k) => el("li", {}, el("i", { className: k }), words[k])),
@@ -373,7 +380,7 @@
 
     if (state.pair === null) $("trail").textContent = "Select a pair to see its whole route.";
     else {
-      const all = m.rounds.map((_, k) => seatOf(m, k, state.pair)), seats = all.filter((s) => !s.out);
+      const all = m.rounds.map((_, k) => seatOf(m, k, state.pair)).map((s) => (empty(m, s.table) ? { ...s, out: true } : s)), seats = all.filter((s) => !s.out);
       const out = all.findIndex((s) => s.out);
       const fixed = seats.every((s) => s.table === seats[0].table && s.dir === seats[0].dir);
       const changes = new Set(seats.map((s) => s.dir)).size > 1;
@@ -385,20 +392,20 @@
   }
 
   function drawCompare() {
-    $("compareTitle").textContent = `Movements for ${state.tables} tables`;
+    $("compareTitle").textContent = `Movements for ${sizeName(state.tables)} tables`;
     const heads = ["Movement", "Rounds", "Each pair plays", "Opponents met", "Winners", "Board sets", "ACBLscore file"];
     const rows = state.options.map((m, i) => el("tr", {},
       el("th", { scope: "row" }, i === state.pick ? m.name : el("button", {
         type: "button", textContent: m.name, onclick: () => { setMovement(i); $("movement").focus({ preventScroll: true }); }
       })),
-      ...[`${m.rounds.length} of ${m.per} boards`, m.inPlay > m.played ? `${m.played} of ${m.inPlay} boards` : `All ${m.played} boards`,
-        `${m.met} of ${m.field}`, m.winners === 1 ? "One" : "N-S and E-W", m.copies, m.file].map((v) => el("td", { textContent: v }))));
+      ...[`${m.rounds.length} of ${m.per} boards`, (m.inPlay > m.played ? `${m.played} of ${m.inPlay} boards` : `All ${m.played} boards`) + (m.half ? `, ${m.played - m.per} with a sit-out` : ""),
+        m.half ? `${m.rounds.length - 1} or ${m.rounds.length}` : `${m.met} of ${m.field}`, m.winners === 1 ? "One" : "N-S and E-W", m.copies, m.file].map((v) => el("td", { textContent: v }))));
     $("compare").replaceChildren(
       el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { scope: "col", textContent: h })))),
       el("tbody", {}, ...rows));
   }
 
-  for (let n = 3; n <= 20; n++) $("tables").add(new Option(n, n));
+  for (let n = 3; n <= 20; n += 0.5) $("tables").add(new Option(sizeName(n), n));
   $("tables").value = state.tables;
   $("tables").onchange = (e) => setTables(Number(e.target.value));
   $("movement").onchange = (e) => setMovement(Number(e.target.value));

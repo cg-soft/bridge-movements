@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bridge Movement Viewer</title>
-<meta name="description" content="Step through 24- and 25-board duplicate bridge pair movements for 3 to 20 tables.">
+<meta name="description" content="Step through 24- and 25-board duplicate bridge pair movements for 3 to 20 tables, half-tables included.">
 <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap">
-<link rel="stylesheet" href="style.css?v=9b37f25e">
+<link rel="stylesheet" href="style.css?v=5e6b5b0f">
 </head>
 <body>
 <a class="skip" href="#room">Skip to the tables</a>
@@ -48,7 +48,7 @@
       <dt>Boards</dt><dd id="boards"></dd>
       <dt id="arrowsLabel">Arrows</dt><dd id="arrows"></dd>
       <dt id="whyLabel">Why so few</dt><dd id="why">Switching about one board in eight lets each pair compete about as much with the pairs that sat the other way as with those that sat the same way. Switching more, such as half the boards, makes the ranking less fair. The <a href="https://www.ebu.co.uk/documents/cmh/Club%20Duplicate%20Pairs.pdf" target="_blank" rel="noopener">English Bridge Union</a> advises switching the last round, or the last two if there are more than 11. <a href="https://bridgensw.com.au/preferred-movements/" target="_blank" rel="noopener">Bridge NSW</a> gives the same one-in-eight figure, and <a href="https://www.blakjak.org/why_1in8.htm" target="_blank" rel="noopener">Why only 1 in 8?</a> works through the math.<span id="whyShort" hidden> With only three rounds, even one switched round is a third of the boards, so for one winner the Howell is the better choice.</span></dd>
-      <dt>ACBLscore</dt><dd>Use <b id="file"></b> with <span id="filePer"></span> boards per round.<strong id="suggests" hidden></strong><span id="fileLate" hidden> After round 1, change to <b class="lateFile"></b>, which adds the late pair.</span> <a href="PAIRS24.zip" download>Download all the movement files</a> (zip), open it, and copy the PAIRS24 folder into C:\ACBLSCOR\MOV. In ACBLscore, choose External as the movement, then “Specify a different location for movement files” at the end of the list, enter C:\ACBLSCOR\MOV\PAIRS24 and pick the file.
+      <dt>ACBLscore</dt><dd>Use <b id="file"></b> with <span id="filePer"></span> boards per round.<strong id="suggests" hidden></strong><span id="phantom" hidden></span><span id="fileLate" hidden> After round 1, change to <b class="lateFile"></b>, which adds the late pair.</span> <a href="PAIRS24.zip" download>Download all the movement files</a> (zip), open it, and copy the PAIRS24 folder into C:\ACBLSCOR\MOV. In ACBLscore, choose External as the movement, then “Specify a different location for movement files” at the end of the list, enter C:\ACBLSCOR\MOV\PAIRS24 and pick the file.
         <details id="lateSteps" class="shot" hidden><summary>How to change the file after round 1</summary>
           <ol>
             <li>Enter all the round 1 scores.</li>
@@ -65,7 +65,7 @@
           </ul>
         </details>
         <details class="shot"><summary>Movement description in ACBLscore</summary><img id="shotAbout" loading="lazy" alt=""></details>
-        <details class="shot"><summary>Final result of the test game</summary><p>Played in ACBLscore 8.33 with made-up scores.</p><img id="shotResult" loading="lazy" alt=""></details>
+        <details id="shotGame" class="shot"><summary>Final result of the test game</summary><p>Played in ACBLscore 8.33 with made-up scores.</p><img id="shotResult" loading="lazy" alt=""></details>
       </dd>
     </dl>
   </section>
@@ -78,7 +78,7 @@
   <p>The 3, 4 and 5 table Howells were made for this page and may not match published guide cards, so don’t mix the two.</p>
   <p>Sources: <a href="https://bridgewinners.com/article/view/24-board-movements/" target="_blank" rel="noopener">24-Board Movements by John Torrey</a>, <a href="https://www.bridgewebs.com/crowborough/Pair%20Movements.htm" target="_blank" rel="noopener">Crowborough Bridge Club pair movements</a> and the <a href="http://web2.acbl.org/documentlibrary/clubs/cdHandbook.pdf" target="_blank" rel="noopener">ACBL Club Directors’ Handbook</a>.</p>
 </footer>
-<script src="movements.js?v=9b37f25e"></script>
-<script src="app.js?v=9b37f25e"></script>
+<script src="movements.js?v=5e6b5b0f"></script>
+<script src="app.js?v=5e6b5b0f"></script>
 </body>
 </html>

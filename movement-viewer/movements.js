@@ -2,6 +2,8 @@
    A schedule is rounds[r][t] = { ns, ew, set, copy } for table t + 1.
    `set` is the group of boards; `copy` is which duplicate set (0 = A, 1 = B, 2 = C)
    it comes from, so no two tables ever share a physical stack.
+   At a half size (8.5 tables) the next full size is used with one stationary N-S pair missing, and
+   copy -1 marks a half-table that needs no boards.
    `stands` lists bye-stands as { after: table, index: stop }.
    Seats are written "4E" (E-W at table 4) and "4N" (N-S at table 4). */
 (function (root) {
@@ -219,17 +221,47 @@
     });
   }
 
+  /* A half-table: one stationary N-S pair is missing, so whoever comes to its table sits out.
+     Nobody sits out twice. Leaving the right table empty also saves a set of boards where that
+     table had its own supply (`own`); elsewhere boards still rest there on their way round. */
+  function withHalfTable(T, m) {
+    const table = m.code === "HX" ? 2 : m.code === "DH" ? 5 : m.code === "HM" ? T - 1 : T;
+    const extra = {};
+    const down = (R) => `Down one table. Table 1 sends its boards to table ${R}.`;
+    const R = m.rounds.length;
+    let own = true;
+    if (m.code === "HX") Object.assign(extra, { pairs: m.pairs.replace(/^Pairs (\d+) and \d+ stay/, "Pair $1 stays") });
+    else if (m.code === "RM") Object.assign(extra, { piles: false, copyOf: null, stands: [{ after: T / 2, index: T / 2 }],
+      boards: `Down one table, resting on a bye-stand between tables ${T / 2} and ${T / 2 + 1}. Table 1 sends its boards to table ${T - 1}.` });
+    else if (m.code === "HB") Object.assign(extra, { piles: false, copyOf: null, boards: down(R) });
+    else if (m.code === "B" || (m.code === "HW" && T === R + 3)) Object.assign(extra, { copyOf: (t) => (t <= R ? 0 : 1),
+      boards: `Tables 1-${R} have set A. Boards go down one table, and table 1 sends its boards to table ${R}. ` + (T - R === 2 ?
+        `Table ${T - 1} takes the board groups in rising order from set B. It takes new boards from the distributing table and puts used ones on the collecting table.` :
+        `Tables ${R + 1} and ${T - 1} share set B: table ${R + 1} takes the board groups in rising order and table ${T - 1} in falling order. They take new boards from the distributing table and put used ones on the collecting table. ` + REFILL) });
+    else own = false;
+    const missing = m.rounds[0][table - 1].ns;
+    return Object.assign({}, m, extra, {
+      half: { table, missing },
+      rounds: own ? m.rounds.map((round) => round.map((c, i) => (i === table - 1 ? Object.assign({}, c, { copy: -1 }) : c))) : m.rounds,
+      pairs: (extra.pairs || m.pairs).replace(`Pairs 1-${T} sit`, `Pairs 1-${T - 1} sit`) + ` Whoever comes to table ${table} sits out that round, then moves on as usual.`,
+      boards: (extra.boards || m.boards) + (own ? ` Table ${table} needs no boards.` : ` Boards still stop at table ${table}, but nobody plays them there.`)
+    });
+  }
+
   function describe(T, m, isPick) {
     const R = m.rounds.length;
     const copyOf = m.copyOf || (() => 0);
-    m.rounds.forEach((round, r) => round.forEach((c, i) => { c.copy = copyOf(i + 1, r); }));
+    m.rounds.forEach((round, r) => round.forEach((c, i) => { if (c.copy !== -1) c.copy = copyOf(i + 1, r); }));
     const sets = new Set();
     const stock = [];   // stock[copy] = board groups needed from that set
     const opponents = {};
+    let sitsOut = null;
     m.rounds.forEach((round) => {
-      round.forEach((c) => {
+      round.forEach((c, i) => {
+        if (m.half && m.half.table === i + 1) { (sitsOut = sitsOut || []).push(c.ew); if (c.copy < 0) return; }
         sets.add(c.set);
         (stock[c.copy] = stock[c.copy] || new Set()).add(c.set);
+        if (m.half && m.half.table === i + 1) return;
         (opponents[c.ns] = opponents[c.ns] || new Set()).add(c.ew);
         (opponents[c.ew] = opponents[c.ew] || new Set()).add(c.ns);
       });
@@ -246,16 +278,18 @@
       side: m.piles ? piles(m.rounds, stock.map((used) => [...used])) : [],
       stock: stock.map((used) => [...used].sort((a, b) => a - b)),
       played: R * m.per, inPlay: sets.size * m.per, setCount: sets.size,
-      met: opponents[m.rounds[0][0].ns].size,
+      met: opponents[m.rounds[0][0].ns].size, sitsOut,
       field: m.winners === 2 ? T : 2 * T - 1
     });
   }
 
-  function movementsFor(T) {
+  // A half size, such as 8.5, gives the same movements as the next full size with one pair missing.
+  function movementsFor(size) {
+    const T = Math.ceil(size), fit = (m) => (size < T ? withHalfTable(T, m) : m);
     const list = [recommended(T)];
     if ([7, 8, 10, 14].includes(T)) list.push(bowman(T));
     list.push(mitchell(T));
-    return list.flatMap((m, i) => [describe(T, m, i === 0), ...(m.winners === 2 ? [describe(T, oneWinner(T, m), false)] : [])]);
+    return list.flatMap((m, i) => [describe(T, fit(m), i === 0), ...(m.winners === 2 ? [describe(T, fit(oneWinner(T, m)), false)] : [])]);
   }
 
   /* The same movement with a late pair added as a rover. It sits out round 1, then takes one
@@ -264,6 +298,7 @@
      cannot be done. The rover takes N-S seats, so stationary pairs are the ones interrupted;
      Howells may use either side, choosing the fewest changes of table. */
   function withLatePair(m) {
+    if (m.half) return null;
     if (m.late !== undefined) return m.late;
     const R = m.rounds.length, howell = m.code === "HX";
     const pair = m.winners === 2 ? `N-S ${m.tables + 1}` : String(2 * m.tables + 1);

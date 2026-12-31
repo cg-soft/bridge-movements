@@ -33,6 +33,11 @@
 - Steps: open "Movement description in ACBLscore" and "Final result of the test game", then change movement. Expect: both start closed, stay open once opened, and always show the selected file; every pair is ranked (N-S and E-W separately for two winners).
 - Steps: choose the 3, 4, 19 or 20 table Mitchell (either version). Expect: a bold note giving ACBLscore's wrong boards per round and the right number. No other movement shows it.
 
+## Planned half-table
+- Steps: choose a half size, such as 8½. Expect: the 9-table movements with N-S at table 9 empty; that table is grey and its E-W pair sits out. The line at the top says which seat to leave empty, the ACBLscore line gives the phantom pair, and there is no late-pair button or test-game picture.
+- Steps: 7½, 8½, 11½ and 12½ tables, recommended movement. Expect: one set of boards instead of two, and none at the empty table. At 9½ tables, boards still stop at table 10.
+- Steps: 3½ and 4½ tables. Expect: the half-table is table 2, without boards.
+
 ## Late pair
 - Steps: choose "Add a late pair", then step through the rounds. Expect: a grey half-table appears; the late pair (dark) waits there in round 1, then takes one seat a round, and the pair it replaces waits there instead. Boards and all other pairs move as before. The button stays on when the movement changes.
 - Steps: 3 tables, two-winner Mitchell. Expect: it says a late pair can't join and offers the one-winner version, keeping the current round.

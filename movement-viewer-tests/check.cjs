@@ -41,3 +41,17 @@ for(let T=3;T<=20;T++)for(const m of movementsFor(T)){const before=JSON.stringif
   let changed=0;q.forEach((c,i)=>{const o=m.rounds[r][i];ok(c.set===o.set&&c.copy===o.copy,m.file+' late boards');for(const s of['ns','ew'])if(c[s]!==o[s]){changed++;ok(c[s]===l.latePair&&o[s]===l.sitsOut[r]&&(m.winners===1||s==='ns'),m.file+' late seat R'+(r+1))}
    for(const p of[c.ns,c.ew]){ok(!seen.has(p+'/'+c.set),m.file+' late repeat board '+p);seen.add(p+'/'+c.set)}const k=[c.ns,c.ew].sort().join();ok(!met.has(k),m.file+' late repeat opponent '+k);met.add(k)});ok(changed===(r?1:0),m.file+' late changes R'+(r+1))})}
 ok(none.join()==='M0303',"can't take a late pair: "+none);console.log(n+' movements with a late pair, '+(Date.now()-t0)+' ms:',bad?'FAIL':'ALL PASS')}
+
+// Half sizes: the next full size with one stationary N-S pair missing. Same seats, boards and file; nobody sits out
+// twice, no two tables need the same stack, no more sets than the full size, and no longer a sit-out than a late pair's.
+{const {withLatePair}=require('../movement-viewer/movements.js');let n=0;const saved=[];
+for(let T=4;T<=20;T++){const F=movementsFor(T),H=movementsFor(T-.5);ok(F.length===H.length&&H[0].isPick,T+' half list');ok(H[0].per<=movementsFor(T-1)[0].per,T+' longer sit-out');
+ H.forEach((m,k)=>{const f=F[k],{table:t,missing}=m.half,name=m.file+' half';n++;ok(m.file===f.file&&m.per===f.per&&m.played===f.played&&m.inPlay===f.inPlay,name+' same movement');ok(!withLatePair(m),name+' late');
+  const out=[],used=m.stock.map(()=>new Set);m.rounds.forEach((q,r)=>{const o=f.rounds[r];q.forEach((c,i)=>{ok(c.ns===o[i].ns&&c.ew===o[i].ew&&c.set===o[i].set,name+' seats');if(c.copy>=0)used[c.copy].add(c.set);else ok(i===t-1,name+' boards missing')});
+   ok(q[t-1].ns===missing,name+' missing pair moved');out.push(q[t-1].ew);const b=q.filter(c=>c.copy>=0).map(c=>c.copy+'/'+c.set);ok(new Set(b).size===b.length,name+' shares R'+(r+1));
+   m.stands.forEach(s=>ok(!b.includes('0/'+((s.index+r)%m.setCount+1)),name+' stand'))});
+  ok(new Set(out).size===m.rounds.length&&out.join()===m.sitsOut.join(),name+' sit-outs');ok(used.every((s,c)=>[...s].sort((a,b)=>a-b).join()===m.stock[c].join()),name+' stock');
+  m.side.forEach(s=>s.steps.forEach((x,r)=>{const on=m.rounds[r].filter(c=>c.copy===s.copy).map(c=>c.set);ok([...x.out,...x.back,...on].sort((a,b)=>a-b).join()===m.stock[s.copy].join(),name+' piles')}));
+  const need=Math.max(...m.rounds.map(q=>{const c={};q.forEach((x,i)=>{if(i!==t-1)c[x.set]=(c[x.set]||0)+1});return Math.max(...Object.values(c))}));ok(m.copies<=f.copies&&m.copies===need,`${name} uses ${m.copies} sets, needs ${need}`);if(m.copies<f.copies)saved.push(T-.5+' '+m.file)})}
+console.log(n+' half-table movements, fewer sets at '+saved.join(', ')+':',bad?'FAIL':'ALL PASS')}
+if(bad)process.exitCode=1;

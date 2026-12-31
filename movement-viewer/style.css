@@ -91,6 +91,7 @@ select { background: var(--card); border: 1px solid var(--line); border-radius: 
 .stand { background: none; color: var(--text); border: 2px dashed var(--felt); }
 .half { background: var(--wait); border: 2px dashed var(--felt); }
 .half p { grid-area: 2 / 1 / auto / -1; font-size: var(--text-sm); font-weight: 600; }
+.half .sits { grid-area: 3 / 1 / auto / -1; }
 .stand h3 { grid-column: 1 / -1; }
 
 .split { grid-template-columns: repeat(var(--cols), minmax(0, 240px)); }
