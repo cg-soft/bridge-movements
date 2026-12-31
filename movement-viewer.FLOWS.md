@@ -43,3 +43,12 @@
 - Steps: 3 tables, two-winner Mitchell. Expect: it says a late pair can't join and offers the one-winner version, keeping the current round.
 - Steps: with a late pair added, open "How to change the file after round 1". Expect: the ACBLscore line and the steps name the late-pair file (normal name plus L), with notes for Bridgemate, BridgePad and BridgePal. Both disappear when the late pair is removed, and with the two-winner 3-table Mitchell.
 - Late-pair files must keep round 1 seat for seat and must not renumber anyone, or ACBLscore loses the round 1 scores in the switch. The check compares them.
+
+## Table mats
+- Steps: choose "Print table mats" and look at the print preview. Expect: one portrait page per table for the movement on screen, on Letter or A4, with each side's words facing that player. Try 14 tables, Bowman (12 rounds) and a one-winner movement (rounds marked "turn").
+- Steps: a half size. Expect: the half-table's mat says to leave N-S empty. With a late pair added: an extra "Half-table" page.
+- Close the preview and click anywhere. Expect: printing from the browser menu prints the ordinary page again.
+
+## Guide cards
+- Steps: choose "Print guide cards". Expect: portrait pages with four cards each, one for every pair that moves, giving table, direction, opponents and boards for each round. Stationary pairs get none. With a late pair added, it has a card too.
+- Steps: a half size. Expect: "Sit out" in the round a pair visits the half-table.

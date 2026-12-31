@@ -55,3 +55,25 @@ for(let T=4;T<=20;T++){const F=movementsFor(T),H=movementsFor(T-.5);ok(F.length=
   const need=Math.max(...m.rounds.map(q=>{const c={};q.forEach((x,i)=>{if(i!==t-1)c[x.set]=(c[x.set]||0)+1});return Math.max(...Object.values(c))}));ok(m.copies<=f.copies&&m.copies===need,`${name} uses ${m.copies} sets, needs ${need}`);if(m.copies<f.copies)saved.push(T-.5+' '+m.file)})}
 console.log(n+' half-table movements, fewer sets at '+saved.join(', ')+':',bad?'FAIL':'ALL PASS')}
 if(bad)process.exitCode=1;
+
+// Table mats: following only what the mats say must give back the movement, for every size, late pairs included.
+{const {withLatePair}=require('../movement-viewer/movements.js'),{matsFor}=require('../movement-viewer/mats.js');let n=0,pages=0;const num=p=>String(+p.replace(/^\D+/,''));
+for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;n++;const M=matsFor(m),name=`${T} ${m.file} mats`,R=m.rounds.length;pages+=M.length;ok(M.length===m.tables+(m.latePair?1:0),name+' count');
+ for(let r=0;r<R;r++)m.rounds[r].forEach((c,i)=>{const q=M[i].rows[r],h=m.half&&m.half.table===i+1;ok(q.ew===num(c.ew)&&q.ns===(h?null:num(c.ns)),name+' pairs');ok(q.boards===(c.copy<0?null:`${(c.set-1)*m.per+1}-${c.set*m.per}${m.copies>1?' '+'ABC'[c.copy]:''}`),name+' boards');
+  ok(q.turn===(!h&&m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(i+1)),name+' turn');ok(!q.next===(r===R-1),name+' end');if(!q.next)return;
+  for(const s of['ns','ew']){const x=q.next[s];if(x===null){ok(h&&s==='ns',name+' empty seat');continue}if(x==='sit out'){ok(num(m.sitsOut[r+1])===q[s],name+' sit-out');continue}
+   const t=x.match(/^table (\d+)/),to=t?+t[1]:i+1,side=/N-S/.test(x)?'ns':/E-W/.test(x)?'ew':s;ok(M[to-1].rows[r+1][side]===q[s],`${name} ${q[s]} lost after R${r+1}`)}
+  const y=q.next.boards;if(y===null)return;const t=y.match(/^table (\d+)$/);if(y==='stay'||t)ok(M[t?t[1]-1:i].rows[r+1].boards===q.boards,name+' boards lost');else ok(!M.some(k=>k.rows[r+1].boards===q.boards)&&/^(collecting table|side table|bye-stand)/.test(y),name+' boards place')});
+ if(m.latePair)M[m.tables].rows.forEach((q,r)=>{ok(q.out===num(m.sitsOut[r]),name+' half');if(q.next){const [,t,d]=q.next.out.match(/^table (\d+) (.*)$/);ok(M[t-1].rows[r+1][d==='N-S'?'ns':'ew']===q.out,name+' half next')}})}
+console.log(`${pages} table mats for ${n} movements:`,bad?'FAIL':'ALL PASS')}
+if(bad)process.exitCode=1;
+
+// Guide cards: every pair that changes seats has one, and it matches the movement round by round.
+{const {withLatePair}=require('../movement-viewer/movements.js'),{cardsFor}=require('../movement-viewer/mats.js');let n=0;const num=p=>String(+p.replace(/^\D+/,''));
+for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;const C=cardsFor(m),name=`${T} ${m.file} cards`,at=(q,r,p)=>q[r].findIndex(c=>c.ns===p||c.ew===p);
+ const want=b.rounds[0].flatMap(c=>[c.ns,c.ew]).filter(p=>new Set(b.rounds.map((q,r)=>{const i=at(b.rounds,r,p);return i+(q[i].ns===p?'n':'e')})).size>1);if(m.latePair)want.push(m.latePair);
+ ok(C.map(c=>c.title).sort().join()===want.map(p=>m.winners===2?p:'Pair '+p).sort().join(),name+' pairs');
+ for(const p of want){n++;const k=C.find(c=>c.title===(m.winners===2?p:'Pair '+p));if(!k)continue;m.rounds.forEach((q,r)=>{const w=k.rows[r],i=at(m.rounds,r,p);if(i<0){ok(w.table===null&&m.sitsOut[r]===p,name+' out');return}const c=q[i],h=m.half&&m.half.table===i+1;
+  ok(+w.table===i+1&&w.sit===(c.ns===p?'N-S':'E-W')&&w.against===(h?null:num(c.ns===p?c.ew:c.ns)),name+' seat');ok(h?w.boards===null:w.boards.startsWith(`${(c.set-1)*m.per+1}-${c.set*m.per}`),name+' boards');ok(w.turn===(!h&&m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(i+1)),name+' turn')})}}
+console.log(n+' guide cards:',bad?'FAIL':'ALL PASS')}
+if(bad)process.exitCode=1;

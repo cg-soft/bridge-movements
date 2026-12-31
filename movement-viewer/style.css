@@ -60,8 +60,9 @@ select { background: var(--card); border: 1px solid var(--line); border-radius: 
 .rounds button[aria-current] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
 
 .facts { padding-top: var(--space-2); }
-#late { margin-top: var(--space-2); padding: 0 var(--space-4); background: var(--card); color: var(--text); border: 1px solid var(--felt); border-radius: var(--radius); font-weight: 600; }
-#late:hover { background: var(--felt); color: var(--on-felt); }
+.tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.tools button { padding: 0 var(--space-4); background: var(--card); color: var(--text); border: 1px solid var(--felt); border-radius: var(--radius); font-weight: 600; }
+.tools button:hover { background: var(--felt); color: var(--on-felt); }
 .lateNote { max-width: 85ch; margin-top: var(--space-2); }
 .lateNote a { color: inherit; }
 .lateNote button { background: none; border: 0; padding: 0; text-decoration: underline; font-weight: 600; }
@@ -182,4 +183,48 @@ footer a, .how a { color: inherit; }
   .step button:last-child { font-size: 0.8125rem; }
   .felt { aspect-ratio: 1 / 1.1; }
   .moves { font-size: 0.75rem; } .moves li { gap: var(--space-1); }
+}
+
+/* Table mats, on paper only. Sizes fit both Letter and A4. */
+@media print {
+  body.printing { background: white; }
+  body.printing > :not(#mats) { display: none; }
+  body.printing > #mats { display: block; }
+  .mat { width: 194mm; height: 262mm; margin-inline: auto; break-after: page; break-inside: avoid; overflow: hidden; color: black; line-height: 1.2; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    display: grid; grid-template: 15mm minmax(0, 1fr) 15mm / 15mm minmax(0, 1fr) 15mm; }
+  .mat:last-child, .sheet:last-child { break-after: auto; }
+  .seat { display: flex; align-items: center; justify-content: center; gap: 5mm; font-size: 15pt; white-space: nowrap; }
+  .seat b { font-size: 22pt; }
+  .north { grid-area: 1 / 1 / auto / -1; rotate: 180deg; }
+  .south { grid-area: 3 / 1 / auto / -1; }
+  .west { grid-area: 2 / 1; writing-mode: vertical-rl; }
+  .east { grid-area: 2 / 3; writing-mode: vertical-rl; rotate: 180deg; }
+  .middle { grid-area: 2 / 2; display: flex; flex-direction: column; gap: 2mm; border: 1.2mm solid var(--felt); border-radius: 3mm; padding: 3mm 5mm; }
+  .middle header { display: flex; align-items: center; justify-content: space-between; }
+  .middle h2 { font-size: 38pt; line-height: 1; margin: 0; color: var(--felt); font-weight: 700; }
+  .middle header p { text-align: right; font-size: 13pt; }
+  .middle header b { display: block; }
+  .middle table { flex: 1; min-height: 0; width: 100%; font-size: 17pt; line-height: 1.1; }
+  .whole { white-space: nowrap; }
+  .middle th, .middle td { white-space: normal; padding: 0 1.2mm; text-align: center; border-bottom: 0.3mm solid #999; }
+  .middle thead th { white-space: nowrap; color: black; font-size: 13pt; font-weight: 600; }
+  .middle .now { white-space: nowrap; font-weight: 700; }
+  .middle .next { border-left: 0.6mm solid var(--felt); }
+  .middle small, .card small { font-size: 0.85em; text-decoration: underline; }
+  .note { font-size: 12pt; text-wrap: balance; }
+  /* Guide cards, four to a page, cut along the dashes. */
+  .sheet { width: 194mm; height: 262mm; margin-inline: auto; break-after: page; break-inside: avoid; overflow: hidden; color: black; line-height: 1.2; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    display: grid; grid-template: repeat(2, 131mm) / repeat(2, 97mm); }
+  .card { display: flex; flex-direction: column; gap: 2mm; padding: 6mm; border: 0.2mm dashed #777; }
+  .card:nth-child(even) { border-left: 0; }
+  .card:nth-child(n + 3) { border-top: 0; }
+  .card header { display: flex; align-items: center; justify-content: space-between; gap: 4mm; }
+  .card h2 { font-size: 24pt; line-height: 1; margin: 0; color: var(--felt); font-weight: 700; white-space: nowrap; }
+  .card header p { text-align: right; font-size: 9pt; }
+  .card header b { display: block; }
+  .card table { flex: 1; min-height: 0; width: 100%; font-size: 13pt; line-height: 1.1; }
+  .card th, .card td { padding: 0 1mm; text-align: center; border-bottom: 0.3mm solid #999; }
+  .card thead th { color: black; font-size: 10pt; font-weight: 600; }
+  .card .now { font-weight: 700; }
+  .card .note { font-size: 9pt; }
 }

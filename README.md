@@ -4,7 +4,7 @@ An animated viewer for duplicate bridge pair movements that play 24 or 25 boards
 
 Live page: https://bridge-movements.pplx.app
 
-Choose a table count and a movement, then step the boards and the players through each round. Select a pair to see its route. Every movement has a matching ACBLscore movement file in [PAIRS24.zip](movement-viewer/PAIRS24.zip); the README inside it explains how to install and use the files. For a planned half-table, such as 8½ tables, use the 9-table file with ACBLscore's phantom pair setting; the viewer names the missing pair. Files ending in L add a late pair before round 2.
+Choose a table count and a movement, then step the boards and the players through each round. Select a pair to see its route. "Print table mats" prints one page per table for the movement on screen, with each round's pairs and boards and where they go next. "Print guide cards" prints a card for each moving pair, four to a page. Every movement has a matching ACBLscore movement file in [PAIRS24.zip](movement-viewer/PAIRS24.zip); the README inside it explains how to install and use the files. For a planned half-table, such as 8½ tables, use the 9-table file with ACBLscore's phantom pair setting; the viewer names the missing pair. Files ending in L add a late pair before round 2.
 
 To try a file in ACBLscore before a real game, use the [practice game script](acblscore-practice/README.md).
 
@@ -12,12 +12,12 @@ To try a file in ACBLscore before a real game, use the [practice game script](ac
 
 | Path | Contents |
 | --- | --- |
-| `movement-viewer/` | The web page: plain HTML, CSS and JavaScript, no build step. `movements.js` holds the schedules. |
+| `movement-viewer/` | The web page: plain HTML, CSS and JavaScript, no build step. `movements.js` holds the schedules and `mats.js` makes the table mats and guide cards. |
 | `movement-viewer/acblscore/` | Pictures of each movement's description and test game in ACBLscore. The test scores are made up. |
 | `movement-files/build.cjs` | Writes `PAIRS24.zip` from the schedules in `movements.js`. |
 | `movement-files/verify.py` | Optional: reads the files back with [BridgeMats](https://web.mit.edu/mitdlbc/www/bridgemats/index.html). |
 | [`acblscore-practice/`](acblscore-practice/README.md) | Makes a practice game to type into ACBLscore, and checks the saved result. |
-| `movement-viewer-tests/check.cjs` | Checks the schedules, the zip and the pictures. |
+| `movement-viewer-tests/check.cjs` | Checks the schedules, the table mats, the guide cards, the zip and the pictures. |
 | `movement-viewer.FLOWS.md` | What to try by hand after a change. |
 | `24-board-pair-movements.md` | The recommended schedules, written out, with sources. |
 | `acblscore-odd-size-setup-sheets.md` | Table-by-table sheets for 6, 9, 13, 15, 17 and 19 tables. |
@@ -31,7 +31,7 @@ node movement-files/build.cjs
 node movement-viewer-tests/check.cjs
 ```
 
-After changing `app.js`, `style.css` or `movements.js`, also change the `?v=` value in `index.html` so browsers load the new version.
+After changing `app.js`, `style.css`, `movements.js` or `mats.js`, also change the `?v=` value in `index.html` so browsers load the new version.
 
 ## License
 

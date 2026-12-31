@@ -405,6 +405,24 @@
       el("tbody", {}, ...rows));
   }
 
+  /* Mats or guide cards for the movement on screen. They stay in place until the page is next used,
+     because some browsers return from print() before they have read the page. */
+  function print(name, pages) {
+    const m = movement(), title = document.title;
+    const paper = el("style", { textContent: "@page { size: portrait; margin: 8mm; }" });
+    $("mats").replaceChildren(...pages(m));
+    document.head.append(paper);
+    document.body.classList.add("printing");
+    document.title = `${name} ${m.file}${m.half ? " half-table" : m.latePair ? " late pair" : ""}`;
+    const done = new AbortController();
+    const clear = () => {
+      done.abort(); paper.remove(); $("mats").replaceChildren();
+      document.body.classList.remove("printing"); document.title = title;
+    };
+    window.print();
+    ["pointerdown", "keydown"].forEach((event) => addEventListener(event, clear, { capture: true, signal: done.signal }));
+  }
+
   for (let n = 3; n <= 20; n += 0.5) $("tables").add(new Option(sizeName(n), n));
   $("tables").value = state.tables;
   $("tables").onchange = (e) => setTables(Number(e.target.value));
@@ -414,6 +432,8 @@
   $("playersNext").onclick = () => go(state.boards, state.players + 1);
   $("playersBack").onclick = () => go(state.boards, state.players - 1);
   $("late").onclick = () => { state.late = !state.late; showLate(); };
+  $("printMats").onclick = () => print("Table mats", (m) => Mats.matsFor(m).map((mat) => Mats.page(m, mat)));
+  $("printCards").onclick = () => print("Guide cards", Mats.sheets);
   document.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("select, .scroll")) return;
     if (e.key === "ArrowRight") step(1);

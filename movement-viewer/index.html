@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap">
-<link rel="stylesheet" href="style.css?v=5e6b5b0f">
+<link rel="stylesheet" href="style.css?v=da6c3da0">
 </head>
 <body>
 <a class="skip" href="#room">Skip to the tables</a>
@@ -34,7 +34,11 @@
 </nav>
 <main>
   <p id="facts" class="facts"></p>
-  <button id="late" class="late" type="button"></button>
+  <div class="tools">
+    <button id="late" type="button"></button>
+    <button id="printMats" type="button">Print table mats</button>
+    <button id="printCards" type="button">Print guide cards</button>
+  </div>
   <p id="lateNote" class="lateNote" aria-live="polite" hidden></p>
   <p id="notice" class="notice" hidden></p>
   <ul id="key" class="key" aria-label="Colours"></ul>
@@ -78,7 +82,9 @@
   <p>The 3, 4 and 5 table Howells were made for this page and may not match published guide cards, so don’t mix the two.</p>
   <p>Sources: <a href="https://bridgewinners.com/article/view/24-board-movements/" target="_blank" rel="noopener">24-Board Movements by John Torrey</a>, <a href="https://www.bridgewebs.com/crowborough/Pair%20Movements.htm" target="_blank" rel="noopener">Crowborough Bridge Club pair movements</a> and the <a href="http://web2.acbl.org/documentlibrary/clubs/cdHandbook.pdf" target="_blank" rel="noopener">ACBL Club Directors’ Handbook</a>.</p>
 </footer>
-<script src="movements.js?v=5e6b5b0f"></script>
-<script src="app.js?v=5e6b5b0f"></script>
+<div id="mats" hidden></div>
+<script src="movements.js?v=da6c3da0"></script>
+<script src="mats.js?v=da6c3da0"></script>
+<script src="app.js?v=da6c3da0"></script>
 </body>
 </html>
