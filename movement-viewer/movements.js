@@ -4,6 +4,7 @@
    it comes from, so no two tables ever share a physical stack.
    At a half size (8.5 tables) the next full size is used with one stationary N-S pair missing, and
    copy -1 marks a half-table that needs no boards.
+   `rest` is a second group waiting at the same table, to be played there next or already played.
    `stands` lists bye-stands as { after: table, index: stop }.
    Seats are written "4E" (E-W at table 4) and "4N" (N-S at table 4). */
 (function (root) {
@@ -73,7 +74,7 @@
      pile (next to be taken last), `back` the collecting pile, and `held` the
      collecting pile just before it was moved across to refill `out`. */
   function piles(rounds, stock) {
-    const on = (copy, r) => rounds[r].filter((c) => c.copy === copy).map((c) => c.set);
+    const on = (copy, r) => rounds[r].filter((c) => c.copy === copy).flatMap((c) => (c.rest ? [c.set, c.rest] : [c.set]));
     return stock.map((groups, copy) => {
       const last = rounds.length - 1;
       const nextUse = (set, r) => { while (++r <= last) if (on(copy, r).includes(set)) return r; return Infinity; };
@@ -117,6 +118,29 @@
       rounds: rotate(T, T, ewSeats(T), stops([[1, T], ...range(2, h), null, ...range(h + 1, T - 1)]), 0, true),
       pairs: "N-S pairs stay put. E-W pairs go up one table each round.",
       boards: halves(T) + " The side tables take the place of the relay and the bye-stand."
+    };
+  }
+
+  /* Six and a half tables: the 6-table relay with each round split into two halves, and pair 13
+     roving. It takes the N-S seat in even rounds and the E-W seat in odd ones, spending a pair of
+     rounds at each table on `path`, so nobody sits out for more than one half. This path never repeats
+     a board and gives the most even comparison. The rover meets one pair twice, on different boards;
+     that can't be avoided. */
+  function twoWayRover() {
+    const base = oneWinner(6, relay(6)), rover = "13", path = [6, 1, 3, 5, 2, 4], sitsOut = [rover];
+    const rounds = range(0, 11).map((r) => base.rounds[r >> 1].map((c, i) => {
+      const half = r % 2, seat = half ? "ns" : "ew";
+      const cell = { ns: c.ns, ew: c.ew, set: 2 * c.set - 1 + half, rest: 2 * c.set - half };
+      if (r && path[r >> 1] === i + 1) { sitsOut[r] = cell[seat]; cell[seat] = rover; }
+      return cell;
+    }));
+    return {
+      name: "Two-Way Rover Mitchell", code: "TR", per: 2, winners: 1, switchFrom: 10, piles: true, copyOf: base.copyOf,
+      halfSize: true, latePair: rover, sitsOut, rounds,
+      pairs: "Pairs 1-6 sit N-S and stay put. Pairs 7-12 play two rounds at a table, then go up one table. Pair 13 roves: it sits out round 1, " +
+        `then takes the N-S seat in even rounds and the E-W seat in odd rounds, at tables ${path.join(", ")}. ` +
+        "Whoever has that seat sits out for the round, then carries on as if they had played.",
+      boards: "Each table keeps four boards for two rounds and plays two in each. " + base.boards
     };
   }
 
@@ -241,7 +265,7 @@
     else own = false;
     const missing = m.rounds[0][table - 1].ns;
     return Object.assign({}, m, extra, {
-      half: { table, missing },
+      half: { table, missing }, halfSize: true,
       rounds: own ? m.rounds.map((round) => round.map((c, i) => (i === table - 1 ? Object.assign({}, c, { copy: -1 }) : c))) : m.rounds,
       pairs: (extra.pairs || m.pairs).replace(`Pairs 1-${T} sit`, `Pairs 1-${T - 1} sit`) + ` Whoever comes to table ${table} sits out that round, then moves on as usual.`,
       boards: (extra.boards || m.boards) + (own ? ` Table ${table} needs no boards.` : ` Boards still stop at table ${table}, but nobody plays them there.`)
@@ -255,12 +279,14 @@
     const sets = new Set();
     const stock = [];   // stock[copy] = board groups needed from that set
     const opponents = {};
-    let sitsOut = null;
+    let sitsOut = m.sitsOut || null;
     m.rounds.forEach((round) => {
       round.forEach((c, i) => {
         if (m.half && m.half.table === i + 1) { (sitsOut = sitsOut || []).push(c.ew); if (c.copy < 0) return; }
-        sets.add(c.set);
-        (stock[c.copy] = stock[c.copy] || new Set()).add(c.set);
+        [c.set, c.rest].filter(Boolean).forEach((set) => {
+          sets.add(set);
+          (stock[c.copy] = stock[c.copy] || new Set()).add(set);
+        });
         if (m.half && m.half.table === i + 1) return;
         (opponents[c.ns] = opponents[c.ns] || new Set()).add(c.ew);
         (opponents[c.ew] = opponents[c.ew] || new Set()).add(c.ns);
@@ -279,17 +305,22 @@
       stock: stock.map((used) => [...used].sort((a, b) => a - b)),
       played: R * m.per, inPlay: sets.size * m.per, setCount: sets.size,
       met: opponents[m.rounds[0][0].ns].size, sitsOut,
+      metRange: [Math.min, Math.max].map((f) => f(...Object.keys(opponents).filter((p) => p !== m.latePair).map((p) => opponents[p].size))),
+      metLate: m.latePair ? opponents[m.latePair].size : null,
       field: m.winners === 2 ? T : 2 * T - 1
     });
   }
 
   // A half size, such as 8.5, gives the same movements as the next full size with one pair missing.
+  // 6.5 also has the two-way rover, which is six tables and one extra pair.
   function movementsFor(size) {
     const T = Math.ceil(size), fit = (m) => (size < T ? withHalfTable(T, m) : m);
     const list = [recommended(T)];
+    if (T === 6) list.push(relay(6));
     if ([7, 8, 10, 14].includes(T)) list.push(bowman(T));
     list.push(mitchell(T));
-    return list.flatMap((m, i) => [describe(T, fit(m), i === 0), ...(m.winners === 2 ? [describe(T, fit(oneWinner(T, m)), false)] : [])]);
+    return list.flatMap((m, i) => [describe(T, fit(m), i === 0), ...(m.winners === 2 ? [describe(T, fit(oneWinner(T, m)), false)] : [])])
+      .flatMap((m) => (size === 6.5 && m.isPick ? [m, describe(6, twoWayRover(), false)] : [m]));
   }
 
   /* The same movement with a late pair added as a rover. It sits out round 1, then takes one
@@ -298,7 +329,7 @@
      cannot be done. The rover takes N-S seats, so stationary pairs are the ones interrupted;
      Howells may use either side, choosing the fewest changes of table. */
   function withLatePair(m) {
-    if (m.half) return null;
+    if (m.halfSize) return null;
     if (m.late !== undefined) return m.late;
     const R = m.rounds.length, howell = m.code === "HX";
     const pair = m.winners === 2 ? `N-S ${m.tables + 1}` : String(2 * m.tables + 1);

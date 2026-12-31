@@ -16,6 +16,9 @@ const { movementsFor, withLatePair } = require(process.argv[1]), o = {};
 for (let T = 3; T <= 20; T++) for (const b of movementsFor(T)) for (const m of [b, withLatePair(b)]) if (m)
   o[m === b ? b.file : b.lateFile] = { out: m.sitsOut || [], w: m.winners, T, sets: m.setCount, R: m.rounds.length, sf: m.switchFrom, pv: m.pivots,
     rounds: m.rounds.map((q) => q.map((c) => [c.ns, c.ew, c.set])) };
+const v = movementsFor(6.5).find((m) => m.latePair);
+o[v.file] = { out: v.sitsOut, w: 1, T: 6, sets: v.setCount, R: v.rounds.length, sf: v.switchFrom, pv: v.pivots,
+  rounds: v.rounds.map((q) => q.map((c) => [c.ns, c.ew, c.set])) };
 console.log(JSON.stringify(o));""", os.path.abspath(os.path.join(viewer, "movements.js"))],
     capture_output=True, text=True, check=True).stdout)
 num = lambda p: int(re.sub(r"\D+", "", p))

@@ -4,7 +4,7 @@ An animated viewer for duplicate bridge pair movements that play 24 or 25 boards
 
 Live page: https://bridge-movements.pplx.app
 
-Choose a table count and a movement, then step the boards and the players through each round. Select a pair to see its route. "Print table mats" prints one page per table for the movement on screen, with each round's pairs and boards and where they go next. "Print guide cards" prints a card for each moving pair, four to a page. Every movement has a matching ACBLscore movement file in [PAIRS24.zip](movement-viewer/PAIRS24.zip); the README inside it explains how to install and use the files. For a planned half-table, such as 8½ tables, use the 9-table file with ACBLscore's phantom pair setting; the viewer names the missing pair. Files ending in L add a late pair before round 2.
+Choose a table count and a movement, then step the boards and the players through each round. Select a pair to see its route. "Print table mats" prints one page per table for the movement on screen, with each round's pairs and boards and where they go next. "Print guide cards" prints a card for each moving pair, nine to a page. Every movement has a matching ACBLscore movement file in [PAIRS24.zip](movement-viewer/PAIRS24.zip); the README inside it explains how to install and use the files. For a planned half-table, such as 8½ tables, use the 9-table file with ACBLscore's phantom pair setting; the viewer names the missing pair. The Two-Way Rover for 6½ tables has its own file and needs no phantom pair. Files ending in L add a late pair before round 2.
 
 To try a file in ACBLscore before a real game, use the [practice game script](acblscore-practice/README.md).
 

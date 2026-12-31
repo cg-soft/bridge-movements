@@ -21,15 +21,15 @@ for(let T=3;T<=20;T++){const l=movementsFor(T);l.filter(m=>m.winners==2).forEach
 console.log(bad?bad+' failures':'ALL PASS');
 
 {const e=require('child_process').execFileSync('python3',['-c',`import zipfile,json;z=zipfile.ZipFile('${__dirname}/../movement-viewer/PAIRS24.zip');print(json.dumps({n:z.read(n).hex() for n in z.namelist()}))`],{maxBuffer:1e8});const F=JSON.parse(e);let n=0;
-const {withLatePair}=require('../movement-viewer/movements.js');for(let T=3;T<=20;T++)for(const b of movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;n++;const L=m!==b,R=m.rounds.length,name=L?b.lateFile:b.file,d=Buffer.from(F['PAIRS24/'+name+'.MOV']||'','hex'),x=[];for(let t=0;t<T;t++)for(let r=0;r<R;r++){const c=m.rounds[r][t],p=[c.ns,c.ew].map(v=>+v.replace(/^\D+/,''));if(m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(t+1))p.reverse();x.push(...p,c.set)}
+const {withLatePair}=require('../movement-viewer/movements.js');for(const T of[...Array.from({length:18},(_,i)=>i+3),6.5])for(const b of T===6.5?movementsFor(T).filter(m=>m.latePair):movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;n++;const L=+!!m.latePair,T=m.tables,R=m.rounds.length,name=m!==b?b.lateFile:b.file,d=Buffer.from(F['PAIRS24/'+name+'.MOV']||'','hex'),x=[];for(let t=0;t<T;t++)for(let r=0;r<R;r++){const c=m.rounds[r][t],p=[c.ns,c.ew].map(v=>+v.replace(/^\D+/,''));if(m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(t+1))p.reverse();x.push(...p,c.set)}
  // The half-table: whoever sits out, N-S, against a phantom E-W, no boards. Round 1 must match the normal file.
  const ph=m.winners==1?2*T+2:T+1;if(L)for(const p of m.sitsOut)x.push(+p.replace(/^\D+/,''),ph,0);
- if(L){const o=Buffer.from(F['PAIRS24/'+b.file+'.MOV'],'hex');for(let t=0;t<T;t++){const i=707+3*t*R;ok(o.subarray(i,i+3).equals(d.subarray(i,i+3)),'round 1 moved '+name)}}
+ if(m!==b){const o=Buffer.from(F['PAIRS24/'+b.file+'.MOV'],'hex');for(let t=0;t<T;t++){const i=707+3*t*R;ok(o.subarray(i,i+3).equals(d.subarray(i,i+3)),'round 1 moved '+name)}}
 ok(d.length==707+3*(T+L)*R&&d.readInt8(668)===(L?(m.winners==1?ph:-ph):0)&&d.subarray(707).equals(Buffer.from(x))&&d.subarray(0,6).equals(Buffer.from([0x5d,0x8d,m.winners==1?1:0,T+L,R,m.setCount])),'zip file '+name)}
 ok(Object.keys(F).length==n+1,'zip file count');console.log(n+' zip files compared:',bad?'FAIL':'ALL PASS')}
 
 {let n=0;const W={M0303:9,'M0303-S':9,M0403:9,'M0403-S':9,M1912:1,'M1912-S':1,M2012:1,'M2012-S':1};
-for(let T=3;T<=20;T++)for(const m of movementsFor(T)){ok((W[m.file]??null)===m.suggests,m.file+' suggestion note');for(const k of['about','result']){const f=`${__dirname}/../movement-viewer/acblscore/${m.file}-${k}.png`;ok(fs.existsSync(f)&&fs.statSync(f).size>800,'picture '+f);n++}}
+for(const m of[...Array.from({length:18},(_,i)=>movementsFor(i+3)).flat(),movementsFor(6.5)[1]]){ok((W[m.file]??null)===m.suggests,m.file+' suggestion note');for(const k of['about','result']){const f=`${__dirname}/../movement-viewer/acblscore/${m.file}-${k}.png`;ok(fs.existsSync(f)&&fs.statSync(f).size>800,'picture '+f);n++}}
 ok(fs.readdirSync(__dirname+'/../movement-viewer/acblscore').length===n,'picture count');console.log(n+' ACBLscore pictures:',bad?'FAIL':'ALL PASS')}
 
 // A late pair joins from round 2: only the seat it takes changes, one pair sits out each round, nobody
@@ -45,7 +45,7 @@ ok(none.join()==='M0303',"can't take a late pair: "+none);console.log(n+' moveme
 // Half sizes: the next full size with one stationary N-S pair missing. Same seats, boards and file; nobody sits out
 // twice, no two tables need the same stack, no more sets than the full size, and no longer a sit-out than a late pair's.
 {const {withLatePair}=require('../movement-viewer/movements.js');let n=0;const saved=[];
-for(let T=4;T<=20;T++){const F=movementsFor(T),H=movementsFor(T-.5);ok(F.length===H.length&&H[0].isPick,T+' half list');ok(H[0].per<=movementsFor(T-1)[0].per,T+' longer sit-out');
+for(let T=4;T<=20;T++){const F=movementsFor(T),H=movementsFor(T-.5).filter(m=>!m.latePair);ok(F.length===H.length&&H[0].isPick,T+' half list');ok(H[0].per<=movementsFor(T-1)[0].per,T+' longer sit-out');
  H.forEach((m,k)=>{const f=F[k],{table:t,missing}=m.half,name=m.file+' half';n++;ok(m.file===f.file&&m.per===f.per&&m.played===f.played&&m.inPlay===f.inPlay,name+' same movement');ok(!withLatePair(m),name+' late');
   const out=[],used=m.stock.map(()=>new Set);m.rounds.forEach((q,r)=>{const o=f.rounds[r];q.forEach((c,i)=>{ok(c.ns===o[i].ns&&c.ew===o[i].ew&&c.set===o[i].set,name+' seats');if(c.copy>=0)used[c.copy].add(c.set);else ok(i===t-1,name+' boards missing')});
    ok(q[t-1].ns===missing,name+' missing pair moved');out.push(q[t-1].ew);const b=q.filter(c=>c.copy>=0).map(c=>c.copy+'/'+c.set);ok(new Set(b).size===b.length,name+' shares R'+(r+1));
@@ -63,7 +63,7 @@ for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLate
   ok(q.turn===(!h&&m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(i+1)),name+' turn');ok(!q.next===(r===R-1),name+' end');if(!q.next)return;
   for(const s of['ns','ew']){const x=q.next[s];if(x===null){ok(h&&s==='ns',name+' empty seat');continue}if(x==='sit out'){ok(num(m.sitsOut[r+1])===q[s],name+' sit-out');continue}
    const t=x.match(/^table (\d+)/),to=t?+t[1]:i+1,side=/N-S/.test(x)?'ns':/E-W/.test(x)?'ew':s;ok(M[to-1].rows[r+1][side]===q[s],`${name} ${q[s]} lost after R${r+1}`)}
-  const y=q.next.boards;if(y===null)return;const t=y.match(/^table (\d+)$/);if(y==='stay'||t)ok(M[t?t[1]-1:i].rows[r+1].boards===q.boards,name+' boards lost');else ok(!M.some(k=>k.rows[r+1].boards===q.boards)&&/^(collecting [ABC]$|side table|bye-stand)/.test(y),name+' boards place')});
+  const y=q.next.boards;if(y===null)return;const t=y.match(/^table (\d+)$/);if(y==='stay'||t){const d=m.rounds[r+1][t?t[1]-1:i];ok(d.copy===c.copy&&(d.set===c.set||d.rest===c.set),name+' boards lost')}else ok(!M.some(k=>k.rows[r+1].boards===q.boards)&&/^(collecting [ABC]$|side table|bye-stand)/.test(y),name+' boards place')});
  if(m.latePair)M[m.tables].rows.forEach((q,r)=>{ok(q.out===num(m.sitsOut[r]),name+' half');if(q.next){const [,t,d]=q.next.out.match(/^table (\d+) (.*)$/);ok(M[t-1].rows[r+1][d==='N-S'?'ns':'ew']===q.out,name+' half next')}})}
 console.log(`${pages} table mats for ${n} movements:`,bad?'FAIL':'ALL PASS')}
 if(bad)process.exitCode=1;
@@ -71,9 +71,23 @@ if(bad)process.exitCode=1;
 // Guide cards: every pair that changes seats has one, and it matches the movement round by round.
 {const {withLatePair}=require('../movement-viewer/movements.js'),{cardsFor}=require('../movement-viewer/mats.js');let n=0;const num=p=>String(+p.replace(/^\D+/,''));
 for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;const C=cardsFor(m),name=`${T} ${m.file} cards`,at=(q,r,p)=>q[r].findIndex(c=>c.ns===p||c.ew===p);
- const want=b.rounds[0].flatMap(c=>[c.ns,c.ew]).filter(p=>new Set(b.rounds.map((q,r)=>{const i=at(b.rounds,r,p);return i+(q[i].ns===p?'n':'e')})).size>1);if(m.latePair)want.push(m.latePair);
+ const want=b.rounds[0].flatMap(c=>[c.ns,c.ew]).filter(p=>new Set(b.rounds.flatMap((q,r)=>{const i=at(b.rounds,r,p);return i<0?[]:i+(q[i].ns===p?'n':'e')})).size>1);if(m.latePair)want.push(m.latePair);
  ok(C.map(c=>c.title).sort().join()===want.map(p=>m.winners===2?p:'Pair '+p).sort().join(),name+' pairs');
- for(const p of want){n++;const k=C.find(c=>c.title===(m.winners===2?p:'Pair '+p));if(!k)continue;m.rounds.forEach((q,r)=>{const w=k.rows[r],i=at(m.rounds,r,p);if(i<0){ok(w.table===null&&m.sitsOut[r]===p,name+' out');return}const c=q[i],h=m.half&&m.half.table===i+1;
-  ok(+w.table===i+1&&w.sit===(c.ns===p?'N-S':'E-W')&&w.against===(h?null:num(c.ns===p?c.ew:c.ns)),name+' seat');ok(h?w.boards===null:w.boards.startsWith(`${(c.set-1)*m.per+1}-${c.set*m.per}`),name+' boards');ok(w.turn===(!h&&m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(i+1)),name+' turn')})}}
+ for(const p of want){n++;const k=C.find(c=>c.title===(m.winners===2?p:'Pair '+p));if(!k)continue;ok(k.rows.flatMap(x=>x.rounds).join()===m.rounds.map((_,r)=>r+1).join(),name+' rounds');m.rounds.forEach((q,r)=>{const w=k.rows.find(x=>x.rounds.includes(r+1)),i=at(m.rounds,r,p);if(i<0){ok(w.table===null&&m.sitsOut[r]===p,name+' out');return}const c=q[i],h=m.half&&m.half.table===i+1;
+  ok(+w.table===i+1&&w.sit===(c.ns===p?'N-S':'E-W')&&w.against===(h?null:num(c.ns===p?c.ew:c.ns)),name+' seat');const lo=Math.min(...w.rounds.map(x=>m.rounds[x-1][i].set)),hi=Math.max(...w.rounds.map(x=>m.rounds[x-1][i].set));ok(w.rounds.length===1||hi-lo===w.rounds.length-1&&c.rest,name+' joined rounds');ok(h?w.boards===null:w.boards.startsWith(`${(lo-1)*m.per+1}-${hi*m.per}`),name+' boards');ok(w.turn===(!h&&m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(i+1)),name+' turn')})}}
 console.log(n+' guide cards:',bad?'FAIL':'ALL PASS')}
+if(bad)process.exitCode=1;
+
+// The two-way rover: second choice at 6 1/2 tables only. Twelve pairs keep the 6-table relay's seats for two rounds each.
+{const l=movementsFor(6.5),m=l[1],[base]=movementsFor(6).filter(x=>x.file==='RM0606-S'),ks=[];for(let T=3;T<=20;T+=.5)movementsFor(T).forEach((x,i)=>{if(x.latePair)ks.push(T+'/'+i)});ok(ks.join()==='6.5/1'&&l[0].isPick&&!m.isPick,'rover place '+ks);
+ ok(m.file==='TR0612'&&m.rounds.length===12&&m.per===2&&m.played===24&&m.inPlay===24&&m.copies===2&&m.switchFrom===10&&!m.half,'rover shape');
+ const seen=new Set,met={},seats=[];m.rounds.forEach((q,r)=>{let n=0;q.forEach((c,i)=>{const o=base.rounds[r>>1][i],g=Math.ceil(c.set/2);ok(g===o.set&&Math.ceil(c.rest/2)===g&&c.rest!==c.set&&c.set%2===(r+1)%2&&c.copy===o.copy,'rover boards R'+(r+1));
+   for(const s of['ns','ew'])if(c[s]!==o[s]){n++;seats.push(i+1+s);ok(r&&c[s]==='13'&&m.sitsOut[r]===o[s]&&s===(r%2?'ns':'ew'),'rover seat R'+(r+1))}
+   for(const [p,v] of[[c.ns,c.ew],[c.ew,c.ns]]){ok(!seen.has(p+'/'+c.set),'rover repeat board '+p);seen.add(p+'/'+c.set);((met[p]??={})[v]??=[]).push(r)}});ok(n===(r?1:0),'rover count R'+(r+1))});
+ ok(new Set(m.sitsOut).size===12&&m.sitsOut[0]==='13','rover sit-outs');ok(new Set(seats).size===11,'rover seats');
+ const twice=Object.values(met['13']).filter(x=>x.length>1);ok(twice.length===1&&twice[0].length===2,'rover repeat opponents');
+ for(const p in met)if(p!=='13')for(const v in met[p])if(v!=='13')ok(met[p][v].every(r=>r>>1===met[p][v][0]>>1),'rover repeat opponents '+p+' '+v);
+ m.side.forEach(s=>s.steps.forEach((x,r)=>{const on=m.rounds[r].filter(c=>c.copy===s.copy).flatMap(c=>[c.set,c.rest]);ok([...x.out,...x.back,...on].sort((a,b)=>a-b).join()===m.stock[s.copy].join(),'rover piles R'+(r+1));if(r%2)ok(x.out.join()===s.steps[r-1].out.join()&&!x.held,'rover piles move mid-table')}));
+ {const M=require('../movement-viewer/mats.js').matsFor(m);ok(M.length===7&&M.slice(0,6).every(x=>x.notes.some(n=>/all four together/.test(n))),'rover mat note')}
+ console.log('two-way rover, meets '+m.metRange+', rover '+m.metLate+':',bad?'FAIL':'ALL PASS')}
 if(bad)process.exitCode=1;

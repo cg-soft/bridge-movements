@@ -16,7 +16,7 @@
 
 ## Side tables
 - Steps: 10 tables, Web; step forward to round 4.
-- Expect: new boards come from "Distributing table", used ones land on "Collecting table"; on reaching round 4 the empty distributing table is refilled from the collecting one. Stepping back reverses it. Howells keep a single side table; 6, 7 and 11 tables keep bye-stands.
+- Expect: new boards come from "Distributing table", used ones land on "Collecting table"; on reaching round 4 the empty distributing table is refilled from the collecting one. Stepping back reverses it. Howells keep a single side table; the 7- and 11-table movements and the 6-table Double Hesitation keep bye-stands, while the 6-table relay uses the side tables.
 
 ## Breadcrumb trails
 - Steps: move players with no pair selected. Expect: no trails.
@@ -38,6 +38,11 @@
 - Steps: 7½, 8½, 11½ and 12½ tables, recommended movement. Expect: one set of boards instead of two, and none at the empty table. At 9½ tables, boards still stop at table 10.
 - Steps: 3½ and 4½ tables. Expect: the half-table is table 2, without boards.
 
+## Two-way rover (6½ tables only)
+- Steps: 6½ tables, second choice, "Two-Way Rover Mitchell". Expect: 12 rounds of 2 boards; pair 13 (dark) waits at the half-table in round 1. No late-pair or phantom-pair instructions, and there is a test-game picture.
+- Steps: go to round 2, then round 3. Expect: into round 2 the two board stacks at each table swap and only pairs 13 and 6 move; into round 3 all E-W pairs and boards move, two stacks at a time. Boards turn in rounds 11 and 12.
+- Steps: print guide cards. Expect: seven cards, with rounds spent at one table against the same pair on one line, such as "3-4". Table mats: seven pages, the last for the half-table.
+
 ## Late pair
 - Steps: choose "Add a late pair", then step through the rounds. Expect: a grey half-table appears; the late pair (dark) waits there in round 1, then takes one seat a round, and the pair it replaces waits there instead. Boards and all other pairs move as before. The button stays on when the movement changes.
 - Steps: 3 tables, two-winner Mitchell. Expect: it says a late pair can't join and offers the one-winner version, keeping the current round.
@@ -50,5 +55,5 @@
 - Close the preview and click anywhere. Expect: printing from the browser menu prints the ordinary page again.
 
 ## Guide cards
-- Steps: choose "Print guide cards". Expect: portrait pages with four cards each, one for every pair that moves, giving table, direction, opponents and boards for each round. Stationary pairs get none. With a late pair added, it has a card too.
+- Steps: choose "Print guide cards". Expect: portrait pages with up to nine cards each, one for every pair that moves, giving table, direction, opponents and boards for each round. Stationary pairs get none. With a late pair added, it has a card too.
 - Steps: a half size. Expect: "Sit out" in the round a pair visits the half-table.

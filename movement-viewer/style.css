@@ -130,6 +130,11 @@ select { background: var(--card); border: 1px solid var(--line); border-radius: 
 .turned b { inset: 4px 11px auto 0; }
 .turned::before { top: calc(var(--wide) / 2 - 6px); left: auto; right: 3px; width: 7px; height: 12px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .moving { z-index: 3; }
+/* Two stacks at one table: the one being played lies in front. */
+.two { grid-area: 2 / 2; display: grid; justify-items: center; }
+.two .stack { grid-area: 1 / 1; box-shadow: 0 0 0 1px oklch(0.2 0.03 160 / 0.45); }
+.two .stack:last-child { margin-top: 28px; }
+.two .stack:first-child small { visibility: hidden; }
 
 /* Side tables: a pile of stacks, each overlapping the one behind it. */
 .sideTable { border-color: var(--tone); grid-template: auto 1fr / 1fr; }
@@ -218,19 +223,19 @@ footer a, .how a { color: inherit; }
   .note { font-size: 12pt; text-wrap: balance; }
   /* A4 is taller than Letter, so move down by half the difference. */
   .mat, .sheet { position: relative; top: clamp(0mm, (100vh - 266mm) / 2, 10mm); }
-  /* Guide cards, four to a page, cut along the dashes. */
-  .sheet { width: 194mm; height: 266mm; align-content: center; margin-inline: auto; break-after: page; break-inside: avoid; overflow: hidden; color: black; line-height: 1.2; print-color-adjust: exact; -webkit-print-color-adjust: exact;
-    display: grid; grid-template: repeat(2, 131mm) / repeat(2, 97mm); }
-  .card { display: flex; flex-direction: column; gap: 2mm; padding: 6mm; border: 0.2mm dashed #777; }
-  .card:nth-child(even) { border-left: 0; }
-  .card:nth-child(n + 3) { border-top: 0; }
-  .card header { display: flex; align-items: center; justify-content: space-between; gap: 4mm; }
-  .card h2 { font-size: 24pt; line-height: 1; margin: 0; color: var(--felt); font-weight: 700; white-space: nowrap; }
-  .card header p { text-align: right; font-size: 9pt; }
+  /* Guide cards, nine to a page, cut along the dashes. */
+  .sheet { width: 198mm; height: 266mm; align-content: center; margin-inline: auto; break-after: page; break-inside: avoid; overflow: hidden; color: black; line-height: 1.2; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    display: grid; grid-template: repeat(3, 88mm) / repeat(3, 66mm); }
+  .card { display: flex; flex-direction: column; gap: 1mm; padding: 3mm; border: 0.2mm dashed #777; }
+  .card:not(:nth-child(3n + 1)) { border-left: 0; }
+  .card:nth-child(n + 4) { border-top: 0; }
+  .card header { display: flex; align-items: center; justify-content: space-between; gap: 2mm; }
+  .card h2 { font-size: 18pt; line-height: 1; margin: 0; color: var(--felt); font-weight: 700; white-space: nowrap; }
+  .card header p { text-align: right; font-size: 7.5pt; line-height: 1.1; }
   .card header b { display: block; }
-  .card table { flex: 1; min-height: 0; width: 100%; font-size: 13pt; line-height: 1.1; }
-  .card th, .card td { padding: 0 1mm; text-align: center; border-bottom: 0.3mm solid #999; }
-  .card thead th { color: black; font-size: 10pt; font-weight: 600; }
+  .card table { flex: 1; min-height: 0; width: 100%; font-size: 11.5pt; line-height: 1.1; }
+  .card th, .card td { padding: 0 0.3mm; text-align: center; border-bottom: 0.3mm solid #999; }
+  .card thead th { color: black; font-size: 8pt; font-weight: 600; }
   .card .now { font-weight: 700; }
-  .card .note { font-size: 9pt; }
+  .card .note { font-size: 7.5pt; }
 }
