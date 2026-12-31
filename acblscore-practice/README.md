@@ -16,6 +16,8 @@ Use this to test a movement file on your own computer before a real game. It nee
    python3 practice.py check W1008 C:\ACBLSCOR\GAMEFILE\YOURGAME.ACA
    ```
 
+To practise adding a late pair, print the scores for the late-pair file, such as `W1008L`. Start the game with `W1008`, enter round 1, change to `W1008L` as described in `README.TXT`, then enter the rest and check `W1008L`.
+
 The check only reads the file. It compares the stored movement, every score and every pair's total, and lists anything missing or different. It only works for games with these made-up scores, not real ones.
 
 It was tested with games saved by ACBLscore 8.33. The game file format is unofficial, so another version may need changes.

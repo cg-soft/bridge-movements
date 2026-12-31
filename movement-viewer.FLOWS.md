@@ -32,3 +32,9 @@
 - Steps: change tables or movement. Expect: the ACBLscore line names that file and its boards per round. The download link gives PAIRS24.zip.
 - Steps: open "Movement description in ACBLscore" and "Final result of the test game", then change movement. Expect: both start closed, stay open once opened, and always show the selected file; every pair is ranked (N-S and E-W separately for two winners).
 - Steps: choose the 3, 4, 19 or 20 table Mitchell (either version). Expect: a bold note giving ACBLscore's wrong boards per round and the right number. No other movement shows it.
+
+## Late pair
+- Steps: choose "Add a late pair", then step through the rounds. Expect: a grey half-table appears; the late pair (dark) waits there in round 1, then takes one seat a round, and the pair it replaces waits there instead. Boards and all other pairs move as before. The button stays on when the movement changes.
+- Steps: 3 tables, two-winner Mitchell. Expect: it says a late pair can't join and offers the one-winner version, keeping the current round.
+- Steps: with a late pair added, open "How to change the file after round 1". Expect: the ACBLscore line and the steps name the late-pair file (normal name plus L), with notes for Bridgemate, BridgePad and BridgePal. Both disappear when the late pair is removed, and with the two-winner 3-table Mitchell.
+- Late-pair files must keep round 1 seat for seat and must not renumber anyone, or ACBLscore loses the round 1 scores in the switch. The check compares them.

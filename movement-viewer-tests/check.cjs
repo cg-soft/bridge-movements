@@ -21,10 +21,23 @@ for(let T=3;T<=20;T++){const l=movementsFor(T);l.filter(m=>m.winners==2).forEach
 console.log(bad?bad+' failures':'ALL PASS');
 
 {const e=require('child_process').execFileSync('python3',['-c',`import zipfile,json;z=zipfile.ZipFile('${__dirname}/../movement-viewer/PAIRS24.zip');print(json.dumps({n:z.read(n).hex() for n in z.namelist()}))`],{maxBuffer:1e8});const F=JSON.parse(e);let n=0;
-for(let T=3;T<=20;T++)for(const m of movementsFor(T)){n++;const R=m.rounds.length,d=Buffer.from(F['PAIRS24/'+m.file+'.MOV']||'','hex'),x=[];for(let t=0;t<T;t++)for(let r=0;r<R;r++){const c=m.rounds[r][t],p=[c.ns,c.ew].map(v=>+v.replace(/^\D+/,''));if(m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(t+1))p.reverse();x.push(...p,c.set)}
-ok(d.length==707+3*T*R&&d.subarray(707).equals(Buffer.from(x))&&d.subarray(0,6).equals(Buffer.from([0x5d,0x8d,m.winners==1?1:0,T,R,m.setCount])),'zip file '+m.file)}
+const {withLatePair}=require('../movement-viewer/movements.js');for(let T=3;T<=20;T++)for(const b of movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;n++;const L=m!==b,R=m.rounds.length,name=L?b.lateFile:b.file,d=Buffer.from(F['PAIRS24/'+name+'.MOV']||'','hex'),x=[];for(let t=0;t<T;t++)for(let r=0;r<R;r++){const c=m.rounds[r][t],p=[c.ns,c.ew].map(v=>+v.replace(/^\D+/,''));if(m.switchFrom!==null&&r>=m.switchFrom&&!m.pivots.includes(t+1))p.reverse();x.push(...p,c.set)}
+ // The half-table: whoever sits out, N-S, against a phantom E-W, no boards. Round 1 must match the normal file.
+ const ph=m.winners==1?2*T+2:T+1;if(L)for(const p of m.sitsOut)x.push(+p.replace(/^\D+/,''),ph,0);
+ if(L){const o=Buffer.from(F['PAIRS24/'+b.file+'.MOV'],'hex');for(let t=0;t<T;t++){const i=707+3*t*R;ok(o.subarray(i,i+3).equals(d.subarray(i,i+3)),'round 1 moved '+name)}}
+ok(d.length==707+3*(T+L)*R&&d.readInt8(668)===(L?(m.winners==1?ph:-ph):0)&&d.subarray(707).equals(Buffer.from(x))&&d.subarray(0,6).equals(Buffer.from([0x5d,0x8d,m.winners==1?1:0,T+L,R,m.setCount])),'zip file '+name)}
 ok(Object.keys(F).length==n+1,'zip file count');console.log(n+' zip files compared:',bad?'FAIL':'ALL PASS')}
 
 {let n=0;const W={M0303:9,'M0303-S':9,M0403:9,'M0403-S':9,M1912:1,'M1912-S':1,M2012:1,'M2012-S':1};
 for(let T=3;T<=20;T++)for(const m of movementsFor(T)){ok((W[m.file]??null)===m.suggests,m.file+' suggestion note');for(const k of['about','result']){const f=`${__dirname}/../movement-viewer/acblscore/${m.file}-${k}.png`;ok(fs.existsSync(f)&&fs.statSync(f).size>800,'picture '+f);n++}}
 ok(fs.readdirSync(__dirname+'/../movement-viewer/acblscore').length===n,'picture count');console.log(n+' ACBLscore pictures:',bad?'FAIL':'ALL PASS')}
+
+// A late pair joins from round 2: only the seat it takes changes, one pair sits out each round, nobody
+// sits out twice, and nobody repeats a board or an opponent. Only the two-winner 3-table Mitchell can't take one.
+{const {withLatePair}=require('../movement-viewer/movements.js');let n=0;const none=[],t0=Date.now();
+for(let T=3;T<=20;T++)for(const m of movementsFor(T)){const before=JSON.stringify(m.rounds),l=withLatePair(m);ok(JSON.stringify(m.rounds)===before,m.file+' late pair altered the movement');if(!l){none.push(m.file);continue}n++;
+ const P=m.rounds[0].flatMap(c=>[c.ns,c.ew]);ok(!P.includes(l.latePair),m.file+' late number');ok(new Set(l.sitsOut).size===m.rounds.length&&l.sitsOut[0]===l.latePair,m.file+' sit-outs');
+ const seen=new Set,met=new Set;l.rounds.forEach((q,r)=>{const here=q.flatMap(c=>[c.ns,c.ew]);ok(new Set([...here,l.sitsOut[r]]).size===2*T+1,m.file+' late seats R'+(r+1));
+  let changed=0;q.forEach((c,i)=>{const o=m.rounds[r][i];ok(c.set===o.set&&c.copy===o.copy,m.file+' late boards');for(const s of['ns','ew'])if(c[s]!==o[s]){changed++;ok(c[s]===l.latePair&&o[s]===l.sitsOut[r]&&(m.winners===1||s==='ns'),m.file+' late seat R'+(r+1))}
+   for(const p of[c.ns,c.ew]){ok(!seen.has(p+'/'+c.set),m.file+' late repeat board '+p);seen.add(p+'/'+c.set)}const k=[c.ns,c.ew].sort().join();ok(!met.has(k),m.file+' late repeat opponent '+k);met.add(k)});ok(changed===(r?1:0),m.file+' late changes R'+(r+1))})}
+ok(none.join()==='M0303',"can't take a late pair: "+none);console.log(n+' movements with a late pair, '+(Date.now()-t0)+' ms:',bad?'FAIL':'ALL PASS')}

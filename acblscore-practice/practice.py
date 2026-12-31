@@ -22,6 +22,7 @@ class Movement:
         self.name, self.two_winners = name, data[2] == 0
         self.tables, self.rounds, self.cells = data[3], data[4], data[707:]
         self.per = 5 if self.rounds == 5 else 24 // self.rounds   # boards per round
+        self.half = self.cell(self.tables - 1, 0)[2] == 0   # late-pair files end with a half-table
 
     def cell(self, table, rnd):
         """N-S pair, E-W pair and board group, counting tables and rounds from 0."""
@@ -34,6 +35,8 @@ class Movement:
         for r in range(self.rounds):
             for t in range(self.tables):
                 ns, ew, group = self.cell(t, r)
+                if group == 0:   # a half-table, where a pair sits out
+                    continue
                 for k in range(self.per):
                     score = rng.choice([9, 11, 12, 13, 14, 15, 17]) * rng.choice([1, -1]) * 10
                     out.append((r + 1, t + 1, (group - 1) * self.per + k + 1, ns, ew, score))
@@ -65,6 +68,8 @@ def make(m):
         print(f"\nEXPECTED TOTALS {side}".rstrip())
         for (_, pair), p in sorted(((k, p) for k, p in points.items() if k[0] == side), key=lambda z: -z[1]):
             print(f"Pair {pair:2}  {p:6.2f}")
+    if m.half:
+        print("\nACBLscore scales up the pairs that sat out, so its ranking shows more for them.")
 
 
 def saved_boards(data):
@@ -80,7 +85,7 @@ def saved_boards(data):
             r, t, ns, score, _, ew, ew_score, _ = struct.unpack_from("<BBHhIHhI", data, i + 6 + 18 * k)
             if t == 0 or ns == 0:
                 continue
-            if not (0 < r < 13 and 0 < t < 21 and ew_score in (-score, score)):
+            if not (0 < r < 13 and 0 < t < 22 and ew_score in (-score, score)):
                 break
             rows.add((r, t, ns, ew, score * 10))
         else:
@@ -90,7 +95,7 @@ def saved_boards(data):
 
 def movement_ok(m, data):
     """The game file holds the movement: 25 three-byte cells per table, with first board numbers."""
-    rows = b"".join(b"".join(bytes([c[0], c[1], (c[2] - 1) * m.per + 1])
+    rows = b"".join(b"".join(bytes([c[0], c[1], (c[2] - 1) * m.per + 1 if c[2] else 0])
                              for c in (m.cell(t, r) for r in range(m.rounds))).ljust(75, b"\0")
                     for t in range(m.tables))
     return rows in data
@@ -111,12 +116,18 @@ def wrong_scores(m, data):
 
 
 def totals_ok(m, data):
-    """The pair totals appear by round 1 seat: N-S at each table, then E-W, in hundredths of a matchpoint."""
-    points = m.totals()
-    want = [round(100 * points[side if m.two_winners else "", m.cell(t, 0)[i]])
-            for i, side in enumerate(("N-S", "E-W")) for t in range(m.tables)]
-    got = [struct.unpack("<I", x)[0] for x in re.findall(rb"\x92\x01.\0{5}(....)", data, re.S)]
-    return any(got[i:i + len(want)] == want for i in range(len(got) - len(want) + 1))
+    """Each pair's total is stored with its round 1 table, in hundredths of a matchpoint.
+
+    N-S comes before E-W at each table, but the tables can be saved in several groups. A late pair, then
+    its phantom opponent, use the extra table. These totals are before ACBLscore scales up the pairs that
+    sat out."""
+    points, want = m.totals(), []
+    for t in range(m.tables):
+        for i, side in enumerate(("N-S", "E-W")):
+            late = m.half and t == m.tables - 1
+            want.append((t + 1, 0 if late and i else round(100 * points[side if m.two_winners else "", m.cell(t, 0)[i]])))
+    got = [(x[0], struct.unpack("<I", y)[0]) for x, y in re.findall(rb"\x92\x01(.)\0{5}(....)", data, re.S)]
+    return any(sorted(got[i:i + len(want)], key=lambda x: x[0]) == want for i in range(len(got) - len(want) + 1))
 
 
 def check(m, path):

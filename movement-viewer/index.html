@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap">
-<link rel="stylesheet" href="style.css?v=6ecfe70f">
+<link rel="stylesheet" href="style.css?v=9b37f25e">
 </head>
 <body>
 <a class="skip" href="#room">Skip to the tables</a>
@@ -34,6 +34,8 @@
 </nav>
 <main>
   <p id="facts" class="facts"></p>
+  <button id="late" class="late" type="button"></button>
+  <p id="lateNote" class="lateNote" aria-live="polite" hidden></p>
   <p id="notice" class="notice" hidden></p>
   <ul id="key" class="key" aria-label="Colours"></ul>
   <p id="trail" class="trail" aria-live="polite"></p>
@@ -46,7 +48,22 @@
       <dt>Boards</dt><dd id="boards"></dd>
       <dt id="arrowsLabel">Arrows</dt><dd id="arrows"></dd>
       <dt id="whyLabel">Why so few</dt><dd id="why">Switching about one board in eight lets each pair compete about as much with the pairs that sat the other way as with those that sat the same way. Switching more, such as half the boards, makes the ranking less fair. The <a href="https://www.ebu.co.uk/documents/cmh/Club%20Duplicate%20Pairs.pdf" target="_blank" rel="noopener">English Bridge Union</a> advises switching the last round, or the last two if there are more than 11. <a href="https://bridgensw.com.au/preferred-movements/" target="_blank" rel="noopener">Bridge NSW</a> gives the same one-in-eight figure, and <a href="https://www.blakjak.org/why_1in8.htm" target="_blank" rel="noopener">Why only 1 in 8?</a> works through the math.<span id="whyShort" hidden> With only three rounds, even one switched round is a third of the boards, so for one winner the Howell is the better choice.</span></dd>
-      <dt>ACBLscore</dt><dd>Use <b id="file"></b> with <span id="filePer"></span> boards per round.<strong id="suggests" hidden></strong> <a href="PAIRS24.zip" download>Download all the movement files</a> (zip), open it, and copy the PAIRS24 folder into C:\ACBLSCOR\MOV. In ACBLscore, choose External as the movement, then “Specify a different location for movement files” at the end of the list, enter C:\ACBLSCOR\MOV\PAIRS24 and pick the file.
+      <dt>ACBLscore</dt><dd>Use <b id="file"></b> with <span id="filePer"></span> boards per round.<strong id="suggests" hidden></strong><span id="fileLate" hidden> After round 1, change to <b class="lateFile"></b>, which adds the late pair.</span> <a href="PAIRS24.zip" download>Download all the movement files</a> (zip), open it, and copy the PAIRS24 folder into C:\ACBLSCOR\MOV. In ACBLscore, choose External as the movement, then “Specify a different location for movement files” at the end of the list, enter C:\ACBLSCOR\MOV\PAIRS24 and pick the file.
+        <details id="lateSteps" class="shot" hidden><summary>How to change the file after round 1</summary>
+          <ol>
+            <li>Enter all the round 1 scores.</li>
+            <li>Press F9, choose “5 Change movement parameters” and answer Yes. ACBLscore warns that scores may not be retained. These files keep them, because round 1 is the same in both.</li>
+            <li>Choose External, then <b class="lateFile"></b>, with the same boards per round. If it asks about the same movement as another section, answer No. Check the name before you accept it: a different movement can erase round 1 scores, and they do not come back.</li>
+            <li>Check that the round 1 scores are still there, then add the late pair’s names with F3.</li>
+          </ol>
+          <p>ACBLscore scales up the scores of pairs that sat out, so they rank fairly with the rest.</p>
+          <p>With table scoring devices (from their guides, not tested here):</p>
+          <ul>
+            <li><b>Bridgemate:</b> post all the scores first, with F11 and BMP. ACBLscore then <a href="https://www.bridgemate.us/media/downloads/user-manual-ii.pdf" target="_blank" rel="noopener">updates the Bridgemates</a>. The late pair’s names <a href="https://www.bridgemate.us/media/downloads/names-display-at-table.pdf" target="_blank" rel="noopener">need an extra step</a> to show at the tables.</li>
+            <li><b>BridgePad:</b> each unit gets the new movement <a href="https://paloaltobridge.org/dotcom-files/bridgecenter/manuals/bridgepad/DirectorsGuide2.2b.pdf" target="_blank" rel="noopener">after it next sends a result</a>, so check the pair numbers at the start of round 2.</li>
+            <li><b>BridgePal:</b> its guide advises <a href="https://www.mirgo2.co.uk/bridgescore/documents/BridgePalBridgeScoreGuide.pdf" target="_blank" rel="noopener">not changing a session that has started</a>. If a pair may come late, start the devices only after round 1.</li>
+          </ul>
+        </details>
         <details class="shot"><summary>Movement description in ACBLscore</summary><img id="shotAbout" loading="lazy" alt=""></details>
         <details class="shot"><summary>Final result of the test game</summary><p>Played in ACBLscore 8.33 with made-up scores.</p><img id="shotResult" loading="lazy" alt=""></details>
       </dd>
@@ -61,7 +78,7 @@
   <p>The 3, 4 and 5 table Howells were made for this page and may not match published guide cards, so don’t mix the two.</p>
   <p>Sources: <a href="https://bridgewinners.com/article/view/24-board-movements/" target="_blank" rel="noopener">24-Board Movements by John Torrey</a>, <a href="https://www.bridgewebs.com/crowborough/Pair%20Movements.htm" target="_blank" rel="noopener">Crowborough Bridge Club pair movements</a> and the <a href="http://web2.acbl.org/documentlibrary/clubs/cdHandbook.pdf" target="_blank" rel="noopener">ACBL Club Directors’ Handbook</a>.</p>
 </footer>
-<script src="movements.js?v=6ecfe70f"></script>
-<script src="app.js?v=6ecfe70f"></script>
+<script src="movements.js?v=9b37f25e"></script>
+<script src="app.js?v=9b37f25e"></script>
 </body>
 </html>

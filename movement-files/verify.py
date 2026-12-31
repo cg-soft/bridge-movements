@@ -12,9 +12,9 @@ mats = os.path.abspath(sys.argv[1])
 viewer = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "movement-viewer")
 z = zipfile.ZipFile(os.path.join(viewer, "PAIRS24.zip"))
 schedules = json.loads(subprocess.run(["node", "-e", """
-const { movementsFor } = require(process.argv[1]), o = {};
-for (let T = 3; T <= 20; T++) for (const m of movementsFor(T))
-  o[m.file] = { w: m.winners, T, sets: m.setCount, R: m.rounds.length, sf: m.switchFrom, pv: m.pivots,
+const { movementsFor, withLatePair } = require(process.argv[1]), o = {};
+for (let T = 3; T <= 20; T++) for (const b of movementsFor(T)) for (const m of [b, withLatePair(b)]) if (m)
+  o[m === b ? b.file : b.lateFile] = { out: m.sitsOut || [], w: m.winners, T, sets: m.setCount, R: m.rounds.length, sf: m.switchFrom, pv: m.pivots,
     rounds: m.rounds.map((q) => q.map((c) => [c.ns, c.ew, c.set])) };
 console.log(JSON.stringify(o));""", os.path.abspath(os.path.join(viewer, "movements.js"))],
     capture_output=True, text=True, check=True).stdout)
@@ -33,11 +33,14 @@ with tempfile.TemporaryDirectory() as tmp:
         m = schedules.pop(b[:-4])
         o = subprocess.run(["perl", "BridgeMats.pl", "-n", b], capture_output=True, text=True, cwd=tmp)
         cells = [tuple(map(int, x)) for x in re.findall(r"\((\d+),(\d+),(\d+)\)", o.stdout)]
-        head = {k: int(re.search(k + r": +(\d+)", o.stdout)[1])
+        head = {k: int(re.search(k + r": +(-?\d+)", o.stdout)[1])
                 for k in ("Howell", "Tables", "Rounds", "Boards", "HighPair", "Phantom", "Rover")}
-        assert head == dict(Howell=int(m["w"] == 1), Tables=m["T"], Rounds=m["R"], Boards=m["sets"],
-                            HighPair=0, Phantom=0, Rover=0), (b, head)
-        assert len(cells) == m["T"] * m["R"], (b, o.stderr)
+        late = len(m["out"]) > 0
+        phantom = (2 * m["T"] + 2 if m["w"] == 1 else -m["T"] - 1) if late else 0
+        assert head == dict(Howell=int(m["w"] == 1), Tables=m["T"] + late, Rounds=m["R"], Boards=m["sets"],
+                            HighPair=0, Phantom=phantom, Rover=0), (b, head)
+        assert len(cells) == (m["T"] + late) * m["R"], (b, o.stderr)
+        assert cells[m["T"] * m["R"]:] == [(num(p), abs(phantom), 0) for p in m["out"]], b
         seen = {}
         for t in range(m["T"]):
             for r in range(m["R"]):
@@ -49,7 +52,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 for p in ((a, "N" if m["w"] == 2 else ""), (e, "E" if m["w"] == 2 else "")):
                     assert s not in seen.setdefault(p, set()), b
                     seen[p].add(s)
-        assert len(seen) == 2 * m["T"], b
+        assert len(seen) == 2 * m["T"] + late, b
         n += 1
 assert not schedules, schedules.keys()
 print(n, "files read back OK")

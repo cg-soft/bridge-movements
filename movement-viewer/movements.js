@@ -238,6 +238,8 @@
     return Object.assign({ pivots: [], switchFrom: m.pivots ? R - 1 : null, stands: [] }, m, {
       // ACBLscore file: type, tables, rounds, and -S when the arrows are switched. At most 8 characters.
       file: m.code + [T, R].map((n) => String(n).padStart(2, "0")).join("") + (m.suffix || ""),
+      // The same movement with a late pair: ends in L.
+      lateFile: m.code + [T, R].map((n) => String(n).padStart(2, "0")).join("") + (m.suffix ? "SL" : "L"),
       // Boards per round ACBLscore 8.33 suggests, where that is wrong. Seen when loading each file.
       suggests: m.code === "M" && T <= 4 ? 9 : m.code === "M" && T >= 19 ? 1 : null,
       tables: T, isPick, copies: stock.length,
@@ -256,7 +258,36 @@
     return list.flatMap((m, i) => [describe(T, m, i === 0), ...(m.winners === 2 ? [describe(T, oneWinner(T, m), false)] : [])]);
   }
 
-  const api = { movementsFor };
+  /* The same movement with a late pair added as a rover. It sits out round 1, then takes one
+     seat a round; the pair whose seat it takes sits out that round and rejoins its own route.
+     It never repeats a board or an opponent, and nobody sits out twice. Returns null if that
+     cannot be done. The rover takes N-S seats, so stationary pairs are the ones interrupted;
+     Howells may use either side, choosing the fewest changes of table. */
+  function withLatePair(m) {
+    if (m.late !== undefined) return m.late;
+    const R = m.rounds.length, howell = m.code === "HX";
+    const pair = m.winners === 2 ? `N-S ${m.tables + 1}` : String(2 * m.tables + 1);
+    let best = null, fewest = Infinity;
+    const search = (sides, r, path, walks) => {
+      if (walks >= fewest) return;
+      if (r === R) { best = path; fewest = howell ? walks : 0; return; }
+      for (let i = 0; i < m.tables && (howell || !best); i++) for (const side of sides) {
+        const c = m.rounds[r][i], sits = c[side], meets = side === "ns" ? c.ew : c.ns;
+        if (path.some((x) => x.set === c.set || x.sits === sits || x.meets === meets)) continue;
+        const last = path[path.length - 1];
+        search(sides, r + 1, [...path, { i, side, sits, meets, set: c.set }], walks + (last && last.i !== i ? 1 : 0));
+      }
+    };
+    if (!howell) search(["ns"], 1, [], 0);
+    if (!best && m.winners === 1) search(["ns", "ew"], 1, [], 0);
+    m.late = best && Object.assign({}, m, {
+      latePair: pair, sitsOut: [pair, ...best.map((x) => x.sits)],
+      rounds: m.rounds.map((round, r) => round.map((c, i) => r && best[r - 1].i === i ? Object.assign({}, c, { [best[r - 1].side]: pair }) : c))
+    });
+    return m.late;
+  }
+
+  const api = { movementsFor, withLatePair };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Movements = api;
 })(this);

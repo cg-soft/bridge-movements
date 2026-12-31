@@ -1,14 +1,15 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const state = { tables: 10, options: [], pick: 0, boards: 0, players: 0, pair: null };
+  const state = { tables: 10, options: [], pick: 0, boards: 0, players: 0, pair: null, late: false };
 
   function el(tag, props, ...kids) {
     const node = Object.assign(document.createElement(tag), props);
     node.append(...kids.filter((k) => k !== null && k !== ""));
     return node;
   }
-  const movement = () => state.options[state.pick];
+  const chosen = () => state.options[state.pick];
+  const movement = () => (state.late && Movements.withLatePair(chosen())) || chosen();
   const boardRange = (m, set) => `${(set - 1) * m.per + 1}-${set * m.per}`;
   const label = (m, pair) => (m.winners === 2 ? pair : `Pair ${pair}`);
   const list = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
@@ -19,6 +20,7 @@
 
   function seatOf(m, r, pair) {
     const i = m.rounds[r].findIndex((c) => c.ns === pair || c.ew === pair);
+    if (i < 0) return { table: m.tables + 1, dir: "N-S", out: true };   // at the half-table
     return { table: i + 1, dir: m.rounds[r][i].ns === pair ? "N-S" : "E-W" };
   }
   const switching = (m, r) => m.switchFrom !== null && r >= m.switchFrom;
@@ -39,13 +41,11 @@
   function setMovement(i) {
     state.pick = i; state.boards = state.players = 0; state.pair = null;
     $("movement").value = i;
-    const m = movement();
+    const m = chosen();
     $("facts").textContent = `${m.rounds.length} rounds of ${m.per} boards. Each pair plays ${m.played} boards` +
       (m.inPlay > m.played ? `, out of ${m.inPlay} in play.` : ".") + supply(m) + ` ACBLscore file: ${m.file}.`;
     const same = (pair) => { const s = m.rounds.map((_, r) => seatOf(m, r, pair)); return s.every((x) => x.table === s[0].table && x.dir === s[0].dir); };
     m.still = new Set(m.rounds[0].flatMap((c) => [c.ns, c.ew]).filter(same));
-    m.lines = Math.max(...m.rounds.map((_, r) => Math.max(...m.rounds[r].map((c, k) => moves(m, r, r, c, c, k + 1).length))));
-    drawKey(m);
     $("rounds").replaceChildren(...m.rounds.map((_, r) => el("button", {
       type: "button", textContent: r + 1, ariaLabel: `Round ${r + 1}`, onclick: () => go(r, r)
     })));
@@ -64,6 +64,43 @@
     $("whyShort").hidden = m.rounds.length > 3;
     $("arrows").textContent = m.switchFrom === null ? "" : arrowText(m);
     drawCompare();
+    showLate();
+  }
+  // Seats from round 2 on, with rounds in the same seat put together.
+  function runs(seats) {
+    const out = [];
+    seats.forEach((s, k) => {
+      const name = `table ${s.table} ${s.dir}`, last = out[out.length - 1];
+      if (last && last.name === name) last.to = k + 2; else out.push({ name, from: k + 2, to: k + 2 });
+    });
+    return out.map((x) => `${x.name} in round${x.to > x.from ? `s ${x.from}-${x.to}` : ` ${x.from}`}`);
+  }
+  // Everything that depends on whether a late pair has been added.
+  function showLate() {
+    const m = movement(), base = chosen(), added = m !== base, R = m.rounds.length;
+    m.still = base.still;
+    m.lines = Math.max(...m.rounds.map((_, r) => Math.max(...m.rounds[r].map((c, k) => moves(m, r, r, c, c, k + 1).length))));
+    if (!added && state.pair !== null && !m.rounds[0].some((c) => c.ns === state.pair || c.ew === state.pair)) state.pair = null;
+    $("late").textContent = state.late ? "Remove the late pair" : "Add a late pair";
+    $("lateNote").hidden = !state.late;
+    $("fileLate").hidden = $("lateSteps").hidden = !added;
+    document.querySelectorAll(".lateFile").forEach((b) => { b.textContent = `${base.lateFile}.MOV`; });
+    if (added) {
+      const seats = m.rounds.slice(1).map((_, r) => seatOf(m, r + 1, m.latePair));
+      const sides = new Set(seats.map((s) => s.dir)), stays = sides.size === 1 && seats.every((s) => s.table === seats[0].table);
+      const where = stays ? `stays N-S at table ${seats[0].table}`
+        : sides.size === 1 ? `sits N-S at tables ${seats.map((s) => s.table).join(", ")}`
+          : `sits at ${list(runs(seats))}`;
+      $("lateNote").replaceChildren(el("b", { textContent: `${label(m, m.latePair)} is the late pair. ` }),
+        `It sits out round 1 at the new half-table, then ${where}. Whoever has that seat sits out for the round, then carries on as if they had played. ` +
+        `Boards and all other pairs move as usual. Nobody sits out twice. Pairs that sit out play ${m.played - m.per} boards instead of ${m.played}. Directors call this a `,
+        el("a", { href: "https://web2.acbl.org/documentlibrary/acblscore/manual.pdf", target: "_blank", rel: "noopener", textContent: "rover" }), ".");
+    } else if (state.late) {
+      const i = state.options.findIndex((o) => o.name === `One-winner ${base.name}`);
+      $("lateNote").replaceChildren("A late pair can’t join this movement without repeating boards or opponents. The one-winner version has the same seats and boards, and a late pair can join it. ",
+        el("button", { type: "button", textContent: "Use the one-winner version", onclick: () => { const { boards, players } = state; setMovement(i); go(boards, players); $("late").focus({ preventScroll: true }); } }));
+    }
+    drawKey(m);
     draw();
   }
   function supply(m) {
@@ -139,7 +176,7 @@
     draw();
   }
 
-  const tint = (m, pair) => (m.still.has(pair) ? "still" : number(pair) % 2 ? "odd" : "even");
+  const tint = (m, pair) => (pair === m.latePair ? "late" : m.still.has(pair) ? "still" : number(pair) % 2 ? "odd" : "even");
 
   function player(m, pair, side) {
     const lead = side === "N" || side === "E";   // one keyboard stop per pair
@@ -171,6 +208,7 @@
     if (p < last && p <= b) [[seated.ns, "N-S"], [seated.ew, "E-W"]].forEach(([pair, dir]) => {
       const to = seatOf(m, p + 1, pair);
       if (to.table === t && to.dir === dir) return;
+      if (to.out) { out.push([pair, label(m, pair), "sits out"]); return; }
       out.push([pair, label(m, pair), to.table === t ? `to ${to.dir}` : `to table ${to.table}${to.dir === dir ? "" : ` ${to.dir}`}`]);
     });
     if (b < last && b <= p) {
@@ -191,6 +229,15 @@
         ...moves(m, b, p, onTable, seated, t).map(([pair, who, where]) => el("li", { className: pair && pair === state.pair ? "on" : "" },
           el("b", { textContent: who }), el("span", { textContent: where }))),
         m.pivots.length && switched(m, p, t) ? el("li", { className: "turn", textContent: `Arrows switched: ${label(m, seated.ns)} scores as E-W` }) : ""));
+  }
+
+  // Where the odd pair out waits: first the late pair, then whoever it replaces.
+  function drawHalf(m) {
+    const p = state.players, pair = m.sitsOut[p], next = p < m.rounds.length - 1 && p <= state.boards && seatOf(m, p + 1, pair);
+    return el("article", {},
+      el("div", { className: "felt half" }, el("h3", { textContent: "Half-table" }), player(m, pair, "N"), el("p", { textContent: "Sits out" }), player(m, pair, "S")),
+      el("ul", { className: "moves" }, next ? el("li", { className: pair === state.pair ? "on" : "" },
+        el("b", { textContent: label(m, pair) }), el("span", { textContent: `to table ${next.table} ${next.dir}` })) : ""));
   }
 
   function pile(name, copy, sets, most) {
@@ -224,7 +271,7 @@
     room.querySelectorAll(".crumbs").forEach((n) => n.remove());
     const base = room.getBoundingClientRect();
     const felts = [...room.querySelectorAll(".felt:not(.stand)")].map((f) => ["N", "E"].map((d) => {
-      const b = f.querySelector(`.${d}`), r = b.getBoundingClientRect();
+      const b = f.querySelector(`.${d}`) || f, r = b.getBoundingClientRect();
       return [r.left - base.left + r.width / 2, r.top - base.top + r.height / 2];
     }));
     const spot = (seat) => felts[seat.table - 1][seat.dir === "N-S" ? 0 : 1];
@@ -271,10 +318,10 @@
   }
 
   function drawKey(m) {
-    const pairs = [...new Set(m.rounds[0].flatMap((c) => [c.ns, c.ew]).map((x) => tint(m, x)))];
-    const words = { still: "Stationary pair", odd: "Moving pair, odd", even: "Moving pair, even" };
+    const pairs = [...new Set([...m.rounds[0].flatMap((c) => [c.ns, c.ew]), ...(m.latePair ? [m.latePair] : [])].map((x) => tint(m, x)))];
+    const words = { still: "Stationary pair", odd: "Moving pair, odd", even: "Moving pair, even", late: "Late pair" };
     $("key").replaceChildren(
-      ...["still", "odd", "even"].filter((k) => pairs.includes(k)).map((k) => el("li", {}, el("i", { className: k }), words[k])),
+      ...["still", "odd", "even", "late"].filter((k) => pairs.includes(k)).map((k) => el("li", {}, el("i", { className: k }), words[k])),
       ...m.stock.map((_, c) => el("li", {}, el("i", { className: `chip set${letter(c)}` }), m.copies > 1 ? `Board set ${letter(c)}` : "Boards")));
   }
 
@@ -311,6 +358,7 @@
       m.stands.filter((s) => s.after === t).forEach((s) => cards.push(el("article", {},
         el("div", { className: "felt stand" }, el("h3", { textContent: "Bye-stand" }), stack(m, (s.index + b) % m.setCount + 1, 0)))));
     });
+    if (m.latePair) cards.push(drawHalf(m));
     // Howells have no steady flow, so their waiting boards sit on one side table.
     const used = new Set(m.rounds[b].map((c) => `${c.copy}/${c.set}`));
     const idle = m.side.length || m.stands.length ? [] : m.stock.map((groups, c) => groups.filter((s) => !used.has(`${c}/${s}`)));
@@ -325,12 +373,13 @@
 
     if (state.pair === null) $("trail").textContent = "Select a pair to see its whole route.";
     else {
-      const seats = m.rounds.map((_, k) => seatOf(m, k, state.pair));
+      const all = m.rounds.map((_, k) => seatOf(m, k, state.pair)), seats = all.filter((s) => !s.out);
+      const out = all.findIndex((s) => s.out);
       const fixed = seats.every((s) => s.table === seats[0].table && s.dir === seats[0].dir);
       const changes = new Set(seats.map((s) => s.dir)).size > 1;
       const path = fixed ? `stays at table ${seats[0].table}.`
         : `plays at tables ${seats.map((s) => s.table + (changes && s.dir === "N-S" ? " (N-S)" : "")).join(", ")}.`;
-      $("trail").replaceChildren(`${label(m, state.pair)} ${path}`,
+      $("trail").replaceChildren(`${label(m, state.pair)} ${path}${out < 0 ? "" : ` Sits out round ${out + 1}.`}`,
         el("button", { type: "button", textContent: "Clear", onclick: () => follow(state.pair) }));
     }
   }
@@ -357,6 +406,7 @@
   $("boardsBack").onclick = () => go(state.boards - 1, state.players);
   $("playersNext").onclick = () => go(state.boards, state.players + 1);
   $("playersBack").onclick = () => go(state.boards, state.players - 1);
+  $("late").onclick = () => { state.late = !state.late; showLate(); };
   document.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("select, .scroll")) return;
     if (e.key === "ArrowRight") step(1);

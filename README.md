@@ -4,7 +4,7 @@ An animated viewer for duplicate bridge pair movements that play 24 or 25 boards
 
 Live page: https://bridge-movements.pplx.app
 
-Choose a table count and a movement, then step the boards and the players through each round. Select a pair to see its route. Every movement has a matching ACBLscore movement file in [PAIRS24.zip](movement-viewer/PAIRS24.zip); the README inside it explains how to install and use the files.
+Choose a table count and a movement, then step the boards and the players through each round. Select a pair to see its route. Every movement has a matching ACBLscore movement file in [PAIRS24.zip](movement-viewer/PAIRS24.zip); the README inside it explains how to install and use the files. Files ending in L add a late pair before round 2.
 
 To try a file in ACBLscore before a real game, use the [practice game script](acblscore-practice/README.md).
 
