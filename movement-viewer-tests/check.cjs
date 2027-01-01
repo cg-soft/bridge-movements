@@ -112,3 +112,8 @@ if(bad)process.exitCode=1;
  const a=range(S),b=range([1,2,3,4]);ok(a[0]>=2&&a[1]-a[0]<=2&&a[1]-a[0]<b[1]-b[0],m.file+' seeded '+a);ok(b[0]<=1&&b[1]>=4,m.file+' unseeded '+b)}
 ok(got.sort().join()===['HW1712','HW1912',...'M1108 M1208 W1208 W1408 M1512 M1612 W1612 M1712 M1812 W1812 M1912 M2012 W2012'.split(' ').flatMap(f=>[f,f+'-S'])].sort().join(),'seeding notes '+got);console.log(n+' seeding notes:',bad?'FAIL':'ALL PASS')}
 if(bad)process.exitCode=1;
+
+// Links name the tables and the file, so within a table count no two choices may share a file name.
+{const {withLatePair}=require('../movement-viewer/movements.js');let n=0;for(let T=3;T<=20;T+=.5){const ids=movementsFor(T).flatMap(m=>m.halfSize||!withLatePair(m)?[m.file]:[m.file,m.lateFile]);n+=ids.length;ok(new Set(ids).size===ids.length,T+' link names');ids.forEach(f=>ok(/^[\w-]+$/.test(f),f+' in a link'))}
+console.log(n+' links:',bad?'FAIL':'ALL PASS')}
+if(bad)process.exitCode=1;

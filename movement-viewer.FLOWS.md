@@ -61,3 +61,12 @@
 ## Guide cards
 - Steps: choose "Print guide cards". Expect: portrait pages with up to nine cards each, one for every pair that moves, giving table, direction, opponents and boards for each round. Stationary pairs get none. With a late pair added, it has a card too.
 - Steps: a half size. Expect: "Sit out" in the round a pair visits the half-table.
+
+## Links to a movement
+- Steps: choose 11½ tables and a Web, then "Copy link". Expect: "Link copied" for two seconds, and the address ends in #11.5-W1208. Opening it shows the same tables and movement.
+- Steps: add a late pair at 12 tables. Expect: the address names the late-pair file, and opening it shows the late pair.
+- Expect: an unknown link opens 10 tables, Web. Opening the plain page leaves the address alone until something is chosen.
+
+## Visit counter
+- The live page loads GoatCounter once per visit. Previews, local copies and forks load nothing from it.
+- Expect: the footer says visits are counted, with a link to GoatCounter's privacy page.

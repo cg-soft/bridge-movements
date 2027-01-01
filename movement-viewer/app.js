@@ -38,12 +38,36 @@
   // Two choices of the same kind, such as the 14-table Webs, are told apart by their rounds.
   const optionName = (m) => m.name + (state.options.filter((o) => o.name === m.name).length > 1 ? `, ${m.rounds.length} rounds` : "");
 
-  function setTables(n) {
+  /* A link names the tables and the ACBLscore file, such as #12-W1208 or #11.5-W1208. With a late
+     pair it names the late-pair file. The address follows each choice once the page has opened. */
+  let started = false;
+  const link = () => `${location.href.replace(/[?#].*/, "")}#${state.tables}-${movement() === chosen() ? chosen().file : chosen().lateFile}`;
+  function openLink() {
+    const [, tables, file] = location.hash.match(/^#([\d.]+)-([\w-]+)$/) || [], n = Number(tables);
+    if (!(n >= 3 && n <= 20 && n % 0.5 === 0)) return false;
+    const options = Movements.movementsFor(n);
+    const late = (m) => !m.halfSize && m.lateFile === file && Movements.withLatePair(m);
+    const i = options.findIndex((m) => m.file === file || late(m));
+    if (i < 0) return false;
+    state.late = options[i].file !== file;
+    $("tables").value = n;
+    setTables(n, i);
+    return true;
+  }
+  async function copyLink() {
+    const text = link(), button = $("copyLink");
+    try { await navigator.clipboard.writeText(text); } catch { window.prompt("Copy this link:", text); return; }
+    button.textContent = "Link copied";
+    clearTimeout(copyLink.timer);
+    copyLink.timer = setTimeout(() => { button.textContent = "Copy link"; }, 2000);
+  }
+
+  function setTables(n, pick = 0) {
     state.tables = n;
     state.options = Movements.movementsFor(n);
     $("movement").replaceChildren(...state.options.map((m, i) =>
       new Option(optionName(m) + (m.isPick && state.options.length > 1 ? " (recommended)" : ""), i)));
-    setMovement(0);
+    setMovement(pick);
   }
   function setMovement(i) {
     state.pick = i; state.boards = state.players = 0; state.pair = null;
@@ -117,6 +141,7 @@
     }
     drawKey(m);
     draw();
+    if (started && location.href !== link()) history.replaceState(null, "", link());
   }
   function supply(m) {
     if (m.copies === 1) return "";
@@ -444,6 +469,8 @@
   $("playersNext").onclick = () => go(state.boards, state.players + 1);
   $("playersBack").onclick = () => go(state.boards, state.players - 1);
   $("late").onclick = () => { state.late = !state.late; showLate(); };
+  $("copyLink").onclick = copyLink;
+  addEventListener("hashchange", openLink);
   $("printMats").onclick = () => print("Table mats", (m) => Mats.matsFor(m).map((mat) => Mats.page(m, mat)));
   $("printCards").onclick = () => print("Guide cards", Mats.sheets);
   document.addEventListener("keydown", (e) => {
@@ -451,6 +478,7 @@
     if (e.key === "ArrowRight") step(1);
     if (e.key === "ArrowLeft") step(-1);
   });
-  setTables(state.tables);
+  if (!openLink()) setTables(state.tables);
+  started = true;
   new ResizeObserver(refit).observe($("room"));
 })();
