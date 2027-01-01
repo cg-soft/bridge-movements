@@ -3,6 +3,7 @@
 ## Choose tables and movement
 - Start: index.html (opens on 10 tables, Web). Choose a table count, then a movement.
 - Expect: that many tables, "Round 1 of N", matching comparison table and explanation.
+- Steps: 12 tables. Expect: the 8-round Web follows the relay, in both versions. At 14 tables it is listed beside the 12-round Web, each with its number of rounds.
 
 ## Step boards and players separately
 - Steps: "Move boards", then "Move players"; the back arrows undo each. Arrow keys do one half-step.
@@ -26,6 +27,9 @@
 - Boards are longer north to south, arrow at the north end; numbers stay upright.
 - Steps: choose any "One-winner ..." movement and go to the last round (last two when there are 12).
 - Expect: boards turn a quarter turn as they arrive, players keep their seats, a notice names the switched rounds; stepping back turns them upright. Hesitation movements turn the boards in the last round except at the pivot tables.
+
+## Seeding note
+- Steps: 11, 12 or 14 tables with 8 rounds of 3, or any Mitchell or Web from 15 tables up (half sizes too). Expect: a "Seeding" note with the number of rounds and four tables for strong pairs. The Hesitation Appendix Web shows it at 17 and 19 tables but not 15, where spreading the strong pairs is no more even. No other movement shows it.
 
 ## ACBLscore files
 - After any schedule change run `node movement-files/build.cjs`, then the check.

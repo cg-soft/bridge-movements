@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap">
-<link rel="stylesheet" href="style.css?v=44708a04">
+<link rel="stylesheet" href="style.css?v=881c7dc3">
 </head>
 <body>
 <a class="skip" href="#room">Skip to the tables</a>
@@ -50,6 +50,7 @@
     <dl>
       <dt>Pairs</dt><dd id="pairs"></dd>
       <dt>Boards</dt><dd id="boards"></dd>
+      <dt id="seedingLabel">Seeding</dt><dd id="seeding">With only <span id="seedRounds"></span> rounds, each pair misses several possible opponents. Spread the strong pairs evenly around the room, both N-S and E-W, such as at tables <span id="seedTables"></span>. Otherwise some pairs meet most of the strong ones while others meet few or none. The <a href="https://web2.acbl.org/codification/mpbook.pdf" target="_blank" rel="noopener">ACBL</a> describes seeding as giving every contestant opponents of about the same strength.</dd>
       <dt id="arrowsLabel">Arrows</dt><dd id="arrows"></dd>
       <dt id="whyLabel">Why so few</dt><dd id="why">Switching about one board in eight lets each pair compete about as much with the pairs that sat the other way as with those that sat the same way. Switching more, such as half the boards, makes the ranking less fair. The <a href="https://www.ebu.co.uk/documents/cmh/Club%20Duplicate%20Pairs.pdf" target="_blank" rel="noopener">English Bridge Union</a> advises switching the last round, or the last two if there are more than 11. <a href="https://bridgensw.com.au/preferred-movements/" target="_blank" rel="noopener">Bridge NSW</a> gives the same one-in-eight figure, and <a href="https://www.blakjak.org/why_1in8.htm" target="_blank" rel="noopener">Why only 1 in 8?</a> works through the math.<span id="whyShort" hidden> With only three rounds, even one switched round is a third of the boards, so for one winner the Howell is the better choice.</span></dd>
       <dt>ACBLscore</dt><dd>Use <b id="file"></b> with <span id="filePer"></span> boards per round.<strong id="suggests" hidden></strong><span id="phantom" hidden></span><span id="fileLate" hidden> After round 1, change to <b class="lateFile"></b>, which adds the late pair.</span> <a href="PAIRS24.zip" download>Download all the movement files</a> (zip), open it, and copy the PAIRS24 folder into C:\ACBLSCOR\MOV. In ACBLscore, choose External as the movement, then “Specify a different location for movement files” at the end of the list, enter C:\ACBLSCOR\MOV\PAIRS24 and pick the file.
@@ -83,8 +84,8 @@
   <p>Sources: <a href="https://bridgewinners.com/article/view/24-board-movements/" target="_blank" rel="noopener">24-Board Movements by John Torrey</a>, <a href="https://www.bridgewebs.com/crowborough/Pair%20Movements.htm" target="_blank" rel="noopener">Crowborough Bridge Club pair movements</a> and the <a href="http://web2.acbl.org/documentlibrary/clubs/cdHandbook.pdf" target="_blank" rel="noopener">ACBL Club Directors’ Handbook</a>.</p>
 </footer>
 <div id="mats" hidden></div>
-<script src="movements.js?v=44708a04"></script>
-<script src="mats.js?v=44708a04"></script>
-<script src="app.js?v=44708a04"></script>
+<script src="movements.js?v=881c7dc3"></script>
+<script src="mats.js?v=881c7dc3"></script>
+<script src="app.js?v=881c7dc3"></script>
 </body>
 </html>

@@ -35,11 +35,14 @@
     return `${from === last ? `Round ${last}` : `Rounds ${from}-${last}`}: turn every board a quarter turn to switch the arrows. Players keep their seats, and the pairs sitting N-S play the E-W cards.`;
   }
 
+  // Two choices of the same kind, such as the 14-table Webs, are told apart by their rounds.
+  const optionName = (m) => m.name + (state.options.filter((o) => o.name === m.name).length > 1 ? `, ${m.rounds.length} rounds` : "");
+
   function setTables(n) {
     state.tables = n;
     state.options = Movements.movementsFor(n);
     $("movement").replaceChildren(...state.options.map((m, i) =>
-      new Option(m.name + (m.isPick && state.options.length > 1 ? " (recommended)" : ""), i)));
+      new Option(optionName(m) + (m.isPick && state.options.length > 1 ? " (recommended)" : ""), i)));
     setMovement(0);
   }
   function setMovement(i) {
@@ -68,6 +71,9 @@
     $("shotResult").alt = `ACBLscore ranking of all ${2 * m.tables + (m.latePair ? 1 : 0)} pairs after ${m.rounds.length} rounds of ${m.file}${m.winners === 2 ? ", N-S and E-W separately" : ""}.`;
     $("pairs").textContent = m.pairs;
     $("boards").textContent = m.boards;
+    $("seeding").hidden = $("seedingLabel").hidden = !m.seeds;
+    $("seedRounds").textContent = m.rounds.length;
+    if (m.seeds) $("seedTables").textContent = `${m.seeds.slice(0, 3).join(", ")} and ${m.seeds[3]}`;
     $("arrows").hidden = $("arrowsLabel").hidden = m.switchFrom === null;
     $("why").hidden = $("whyLabel").hidden = m.switchFrom === null || m.pivots.length > 0;
     $("whyShort").hidden = m.rounds.length > 3;
@@ -401,8 +407,8 @@
     $("compareTitle").textContent = `Movements for ${sizeName(state.tables)} tables`;
     const heads = ["Movement", "Rounds", "Each pair plays", "Opponents met", "Winners", "Board sets", "ACBLscore file"];
     const rows = state.options.map((m, i) => el("tr", {},
-      el("th", { scope: "row" }, i === state.pick ? m.name : el("button", {
-        type: "button", textContent: m.name, onclick: () => { setMovement(i); $("movement").focus({ preventScroll: true }); }
+      el("th", { scope: "row" }, i === state.pick ? optionName(m) : el("button", {
+        type: "button", textContent: optionName(m), onclick: () => { setMovement(i); $("movement").focus({ preventScroll: true }); }
       })),
       ...[`${m.rounds.length} of ${m.per} boards`, (m.inPlay > m.played ? `${m.played} of ${m.inPlay} boards` : `All ${m.played} boards`) + (m.halfSize ? `, ${m.played - m.per} with a sit-out` : ""),
         m.halfSize ? [...new Set(m.metRange)].join(" or ") + (m.latePair ? `, rover ${m.metLate}` : "") : `${m.met} of ${m.field}`, m.winners === 1 ? "One" : "N-S and E-W", m.copies, m.file].map((v) => el("td", { textContent: v }))));

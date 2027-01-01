@@ -14,7 +14,7 @@ for(let T=3;T<=20;T++)for(const m of movementsFor(T)){const R=m.rounds.length,n=
   if(S[T])S[T].forEach((row,t)=>row.forEach((c,r)=>{const q=m.rounds[r][t],sw=r==R-1&&!m.pivots.includes(t+1);ok((sw?[q.ew,q.ns]:[q.ns,q.ew]).join()==c.slice(0,2).join()&&q.set==c[2],`${n} setup sheet T${t+1} R${r+1}`)}))}
  console.log(n,`${R}x${m.per}`,`${m.played}/${m.inPlay}`,'copies',m.copies,'met',m.met+'/'+m.field)}
 for(const T of [3,4,5]){const m=movementsFor(T)[0],n={3:5,4:6,5:8}[T],tb=(r,p)=>m.rounds[r].findIndex(c=>c.ns==p||c.ew==p);let f=true;for(let r=1;r<m.rounds.length;r++)for(let p=1;p<=n;p++)if(tb(r,p)!==tb(r-1,p===1?n:p-1))f=false;ok(f===/one lower/.test(m.pairs),T+' Howell follow text');if(f)ok(m.pairs.includes('pair 1 follows pair '+n+'.'),T+' wrap')}
-for(let T=3;T<=20;T++){const l=movementsFor(T);l.filter(m=>m.winners==2).forEach(m=>{const o=l.find(x=>x.name=='One-winner '+m.name),R=m.rounds.length;ok(o,T+' '+m.name+' lacks one winner');if(!o)return;
+for(let T=3;T<=20;T++){const l=movementsFor(T);l.filter(m=>m.winners==2).forEach(m=>{const o=l.find(x=>x.file==m.file+'-S'&&x.name=='One-winner '+m.name),R=m.rounds.length;ok(o,T+' '+m.name+' lacks one winner');if(!o)return;
  ok(o.switchFrom==R-(R>=12?2:1)&&!o.pivots.length&&m.switchFrom===null,T+' switch point');ok(new Set(o.rounds.flat().flatMap(c=>[+c.ns,+c.ew])).size==2*T,T+' numbering');
  m.rounds.forEach((q,r)=>q.forEach((c,i)=>{const d=o.rounds[r][i];ok(d.set==c.set&&d.copy==c.copy&&+d.ns==+c.ns.slice(4)&&+d.ew==+c.ew.slice(4)+T,T+' same seats')}));ok(!/[NE]-[SW] pairs/.test(o.pairs),T+' pair text')});
  l.filter(m=>/Hesitation/.test(m.name)).forEach(m=>ok(m.switchFrom==m.rounds.length-1&&m.pivots.length,T+' hesitation switch'))}
@@ -103,4 +103,12 @@ for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLate
  if(m.side.length){ok(/side table and puts used/.test(m.boards)===singles>0,name+' side table words');ok(/distributing/.test(m.boards)===m.side.some(s=>!s.single),name+' distributing words')}
  if(singles&&m===b)seen.push(T+' '+m.file)}
 console.log(n+' single side tables ('+seen.join(', ')+'):',bad?'FAIL':'ALL PASS')}
+if(bad)process.exitCode=1;
+
+// Seeding note: only where seating strong pairs side by side is uneven, and the tables named put it right.
+{const got=[];let n=0;for(let T=3;T<=20;T+=.5)for(const m of movementsFor(T)){const S=m.seeds;if(Number.isInteger(T)&&S)got.push(m.file);if(!S)continue;n++;if(m.half){ok(!S.includes(m.half.table),m.file+' seed at the empty table');continue}
+ const met={},at={};m.rounds.forEach(q=>q.forEach(c=>{(met[c.ns]??=new Set).add(c.ew);(met[c.ew]??=new Set).add(c.ns)}));m.rounds[0].forEach((c,i)=>at[i+1]=[c.ns,c.ew]);
+ const range=s=>{const P=s.flatMap(t=>at[t]),v=Object.keys(met).map(p=>P.filter(x=>met[p].has(x)).length);return [Math.min(...v),Math.max(...v)]};
+ const a=range(S),b=range([1,2,3,4]);ok(a[0]>=2&&a[1]-a[0]<=2&&a[1]-a[0]<b[1]-b[0],m.file+' seeded '+a);ok(b[0]<=1&&b[1]>=4,m.file+' unseeded '+b)}
+ok(got.sort().join()===['HW1712','HW1912',...'M1108 M1208 W1208 W1408 M1512 M1612 W1612 M1712 M1812 W1812 M1912 M2012 W2012'.split(' ').flatMap(f=>[f,f+'-S'])].sort().join(),'seeding notes '+got);console.log(n+' seeding notes:',bad?'FAIL':'ALL PASS')}
 if(bad)process.exitCode=1;

@@ -308,6 +308,9 @@
       lateFile: m.code + [T, R].map((n) => String(n).padStart(2, "0")).join("") + (m.suffix ? "SL" : "L"),
       // Boards per round ACBLscore 8.33 suggests, where that is wrong. Seen when loading each file.
       suggests: m.code === "M" && T <= 4 ? 9 : m.code === "M" && T >= 19 ? 1 : null,
+      // Tables for four strong pairs each way, where the rounds leave out so many opponents that seating matters.
+      // In the 15-table Hesitation Appendix Web, spreading them out is no more even.
+      seeds: T - R >= (m.code === "HW" ? 5 : 3) && /^(M|W|HW)$/.test(m.code) ? [0, 1, 2, 3].map((i) => 1 + Math.round(i * T / 4)) : null,
       tables: T, isPick, copies: stock.length,
       side: m.piles ? piles(m.rounds, stock.map((used) => [...used])) : [],
       stock: stock.map((used) => [...used].sort((a, b) => a - b)),
@@ -325,6 +328,7 @@
     const T = Math.ceil(size), fit = (m) => (size < T ? withHalfTable(T, m) : m);
     const list = [recommended(T)];
     if (T === 6) list.push(relay(6));
+    if (T === 12 || T === 14) list.push(web(T, 8));
     if ([7, 8, 10, 14].includes(T)) list.push(bowman(T));
     list.push(mitchell(T));
     return list.flatMap((m, i) => [describe(T, fit(m), i === 0), ...(m.winners === 2 ? [describe(T, fit(oneWinner(T, m)), false)] : [])])
