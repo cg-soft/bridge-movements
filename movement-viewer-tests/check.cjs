@@ -97,6 +97,8 @@ if(bad)process.exitCode=1;
 for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;const name=T+' '+m.file;ok(!/two places|instead of one|up two/.test(m.pairs),name+' skip wording');let singles=0;
  m.side.forEach(s=>{const at=new Set(m.rounds.flatMap(q=>q.flatMap((c,i)=>c.copy===s.copy?[i+1]:[]))),one=at.size===1;ok(!!s.single===one,name+' side table '+s.copy);if(!one)return;singles++;n++;const t=[...at][0];
   s.steps.forEach((x,r)=>{ok(!x.held&&!x.back.length&&[...x.out,m.rounds[r][t-1].set].sort((a,b)=>a-b).join()===m.stock[s.copy].join(),name+' side table stock R'+(r+1))});
+  // The next boards are in front (last); the ones just played go behind everything else, and the rest keep their order.
+  s.steps.forEach((x,r)=>{const next=m.rounds[r+1],p=s.steps[r-1];if(next)ok(x.out[x.out.length-1]===next[t-1].set,name+' side table front R'+(r+1));if(p)ok(x.out.join()===[m.rounds[r-1][t-1].set,...p.out.slice(0,-1)].join(),name+' side table back R'+(r+1))});
   const M=matsFor(m)[t-1],place='side table '+'ABC'[s.copy];ok(M.rows.slice(0,-1).every(q=>q.next.boards===place)&&M.notes.includes(`Take new boards from ${place}.`),name+' side table mat')});
  if(m.side.length){ok(/side table and puts used/.test(m.boards)===singles>0,name+' side table words');ok(/distributing/.test(m.boards)===m.side.some(s=>!s.single),name+' distributing words')}
  if(singles&&m===b)seen.push(T+' '+m.file)}

@@ -16,7 +16,7 @@
 
 ## Side tables
 - Steps: 10 tables, Web; step forward to round 4.
-- Expect: new boards come from "Distributing table", used ones land on "Collecting table"; on reaching round 4 the empty distributing table is refilled from the collecting one. Stepping back reverses it. A board set that serves only one table has one "Side table" beside it instead (9 tables, Hesitation Bowman; 15 tables; 7 tables, Bowman): used boards go back there and new ones come from it. Howells keep a single side table; the 7- and 11-table movements and the 6-table Double Hesitation keep bye-stands, while the 6-table relay uses the side tables.
+- Expect: new boards come from "Distributing table", used ones land on "Collecting table"; on reaching round 4 the empty distributing table is refilled from the collecting one. Stepping back reverses it. A board set that serves only one table has one "Side table" beside it instead (9 tables, Hesitation Bowman; 15 tables; 7 tables, Bowman): new boards come from the front of its pile and used ones go to the very back. Howells keep a single side table; the 7- and 11-table movements and the 6-table Double Hesitation keep bye-stands, while the 6-table relay uses the side tables.
 
 ## Breadcrumb trails
 - Steps: move players with no pair selected. Expect: no trails.

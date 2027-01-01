@@ -73,14 +73,16 @@
   /* Follow each set's side tables round by round. `out` is the distributing
      pile (next to be taken last), `back` the collecting pile, and `held` the
      collecting pile just before it was moved across to refill `out`. A set that serves only
-     one table needs just one side table (`single`), and `out` is everything waiting there. */
+     one table needs just one side table (`single`): `out` is everything there, with the next boards
+     to play in front (last) and the boards just played at the very back (first). */
   function piles(rounds, stock) {
     const on = (copy, r) => rounds[r].filter((c) => c.copy === copy).flatMap((c) => (c.rest ? [c.set, c.rest] : [c.set]));
     return stock.map((groups, copy) => {
       const last = rounds.length - 1;
       const tables = rounds[0].map((c, i) => (c.copy === copy ? i + 1 : 0)).filter(Boolean);
       if (tables.length === 1) {
-        const steps = rounds.map((_, r) => ({ out: groups.filter((x) => !on(copy, r).includes(x)).sort((x, y) => x - y), back: [], held: null }));
+        const order = rounds.map((_, r) => on(copy, r)[0]);
+        const steps = rounds.map((_, r) => ({ out: [...order.slice(0, r).reverse(), ...order.slice(r + 1).reverse()], back: [], held: null }));
         return { copy, single: true, first: tables[0], last: tables[0], steps, most: groups.length - 1 };
       }
       const nextUse = (set, r) => { while (++r <= last) if (on(copy, r).includes(set)) return r; return Infinity; };
