@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const state = { tables: 10, options: [], pick: 0, boards: 0, players: 0, pair: null, late: false };
+  const state = { game: "club", tables: 10, options: [], pick: 0, boards: 0, players: 0, pair: null, late: false };
 
   function el(tag, props, ...kids) {
     const node = Object.assign(document.createElement(tag), props);
@@ -45,14 +45,17 @@
   function openLink() {
     const [, tables, file] = location.hash.match(/^#([\d.]+)-([\w-]+)$/) || [], n = Number(tables);
     if (!(n >= 3 && n <= 20 && n % 0.5 === 0)) return false;
-    const options = Movements.movementsFor(n);
     const late = (m) => !m.halfSize && m.lateFile === file && Movements.withLatePair(m);
-    const i = options.findIndex((m) => m.file === file || late(m));
-    if (i < 0) return false;
-    state.late = options[i].file !== file;
-    $("tables").value = n;
-    setTables(n, i);
-    return true;
+    for (const game of ["club", "tournament"]) {   // no file name is in both
+      const options = Movements.movementsFor(n, game), i = options.findIndex((m) => m.file === file || late(m));
+      if (i < 0) continue;
+      state.late = options[i].file !== file;
+      state.game = $("game").value = game;
+      $("tables").value = n;
+      setTables(n, i);
+      return true;
+    }
+    return false;
   }
   async function copyLink() {
     const text = link(), button = $("copyLink");
@@ -64,9 +67,14 @@
 
   function setTables(n, pick = 0) {
     state.tables = n;
-    state.options = Movements.movementsFor(n);
-    $("movement").replaceChildren(...state.options.map((m, i) =>
-      new Option(optionName(m) + (m.isPick && state.options.length > 1 ? " (recommended)" : ""), i)));
+    state.options = Movements.movementsFor(n, state.game);
+    const acbl = Movements.acbl(n, state.game);
+    $("movement").replaceChildren(...state.options.map((m, i) => {
+      const marks = [m.isPick && state.options.length > 1 && "recommended", m.file === acbl.file && "ACBL"].filter(Boolean);
+      return new Option(optionName(m) + (marks.length ? ` (${marks.join(", ")})` : ""), i);
+    }));
+    $("acbl").hidden = $("acblLabel").hidden = !acbl.note;
+    $("acblNote").textContent = acbl.note;
     setMovement(pick);
   }
   function setMovement(i) {
@@ -75,7 +83,7 @@
     const m = chosen();
     $("facts").textContent = `${m.rounds.length} rounds of ${m.per} boards. Each pair plays ${m.played} boards` +
       (m.halfSize ? ` (${m.played - m.per} with a sit-out)` : "") + (m.inPlay > m.played ? `, out of ${m.inPlay} in play.` : ".") +
-      (m.half ? ` Leave N-S at table ${m.half.table} empty${m.winners === 1 ? `: there is no pair ${m.half.missing}` : ""}.` : "") + supply(m) + ` ACBLscore file: ${m.file}.`;
+      (m.half ? ` Leave N-S at table ${m.half.table} empty${m.winners === 1 ? `: there is no pair ${m.half.missing}` : ""}.` : "") + supply(m) + ` ACBLscore file: ${m.file}${m.acblLists ? `, the same as ACBLscore’s own ${m.file}` : ""}.`;
     const same = (pair) => { const s = m.rounds.map((_, r) => seatOf(m, r, pair)).filter((x) => !x.out); return s.every((x) => x.table === s[0].table && x.dir === s[0].dir); };
     m.still = new Set(m.rounds[0].flatMap((c) => [c.ns, c.ew]).filter(same).filter((pair) => !m.half || pair !== m.half.missing));
     $("rounds").replaceChildren(...m.rounds.map((_, r) => el("button", {
@@ -85,6 +93,9 @@
     $("filePer").textContent = m.per;
     $("suggests").hidden = m.suggests === null;
     $("suggests").textContent = m.suggests === null ? "" : ` ACBLscore suggests ${m.suggests}. Change it to ${m.per}.`;
+    $("acblOwn").hidden = !m.acblLists;
+    $("acblOwn").textContent = m.acblLists ? ` ACBLscore comes with the same movement, also called ${m.file}, so you can pick that from its own list instead.` +
+      (m.acblLists === m.inPlay ? "" : ` Its own file says ${m.acblLists} boards in play, but only ${m.inPlay} are used.`) : "";
     $("phantom").hidden = !m.half;
     $("phantom").textContent = m.half ? ` Set up ${m.tables} tables, answer Yes to Phantom Pair, and enter ${m.winners === 2 ? m.half.missing : `pair ${m.half.missing}`} as the missing pair.` : "";
     $("late").hidden = Boolean(m.halfSize);
@@ -148,7 +159,8 @@
     const full = m.stock.map((g, c) => (g.length === m.setCount ? c : -1)).filter((c) => c >= 0);
     const part = m.stock.map((g, c) => c).filter((c) => !full.includes(c));
     if (!part.length) return ` Needs ${full.length === 2 ? "two" : "three"} sets of boards, ${list(full.map(letter))}.`;
-    return ` Needs a full set ${list(full.map(letter))}, plus boards ${list(m.stock[part[0]].map((s) => boardRange(m, s)))} from sets ${list(part.map(letter))}.`;
+    if (full.length > 1) return ` Needs two full sets of boards, ${list(full.map(letter))}, plus boards ${list(m.stock[part[0]].map((s) => boardRange(m, s)))} from set ${letter(part[0])}.`;
+    return ` Needs a full set ${list(full.map(letter))}, plus boards ${list(m.stock[part[0]].map((s) => boardRange(m, s)))} from set${part.length > 1 ? "s" : ""} ${list(part.map(letter))}.`;
   }
   const inRange = (r) => r >= 0 && r < movement().rounds.length;
   // Boards and players may be at most one round apart.
@@ -448,14 +460,14 @@
   }
 
   function drawCompare() {
-    $("compareTitle").textContent = `Movements for ${sizeName(state.tables)} tables`;
+    $("compareTitle").textContent = `${state.game === "club" ? "Club" : "Tournament"} movements for ${sizeName(state.tables)} tables`;
     const heads = ["Movement", "Rounds", "Each pair plays", "Opponents met", "Winners", "Board sets", "ACBLscore file"];
     const rows = state.options.map((m, i) => el("tr", {},
       el("th", { scope: "row" }, i === state.pick ? optionName(m) : el("button", {
         type: "button", textContent: optionName(m), onclick: () => { setMovement(i); $("movement").focus({ preventScroll: true }); }
       })),
       ...[`${m.rounds.length} of ${m.per} boards`, (m.inPlay > m.played ? `${m.played} of ${m.inPlay} boards` : `All ${m.played} boards`) + (m.halfSize ? `, ${m.played - m.per} with a sit-out` : ""),
-        m.halfSize ? [...new Set(m.metRange)].join(" or ") + (m.latePair ? `, rover ${m.metLate}` : "") : `${m.met} of ${m.field}`, m.winners === 1 ? "One" : "N-S and E-W", m.copies, m.file].map((v) => el("td", { textContent: v }))));
+        m.halfSize ? [...new Set(m.metRange)].join(" or ") + (m.latePair ? `, rover ${m.metLate}` : "") : `${m.met} of ${m.field}`, m.winners === 1 ? "One" : "N-S and E-W", m.copies, m.acblLists ? `${m.file}, same as ACBLscore’s own` : m.file].map((v) => el("td", { textContent: v }))));
     $("compare").replaceChildren(
       el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { scope: "col", textContent: h })))),
       el("tbody", {}, ...rows));
@@ -481,6 +493,8 @@
 
   for (let n = 3; n <= 20; n += 0.5) $("tables").add(new Option(sizeName(n), n));
   $("tables").value = state.tables;
+  $("game").onchange = (e) => { state.game = e.target.value; setTables(state.tables); };
+  $("game").value = state.game;
   $("tables").onchange = (e) => setTables(Number(e.target.value));
   $("movement").onchange = (e) => setMovement(Number(e.target.value));
   $("boardsNext").onclick = () => go(state.boards + 1, state.players);

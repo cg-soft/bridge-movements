@@ -1,4 +1,4 @@
-"""Practice games for testing the PAIRS24 movement files in ACBLscore.
+"""Practice games for testing the PAIRS movement files in ACBLscore.
 
 python3 practice.py make W1008             print made-up scores to type, and the totals to expect
 python3 practice.py check W1008 GAME.ACA   compare a saved ACBLscore game with those scores
@@ -8,7 +8,7 @@ A movement always gets the same scores, so "check" knows what "make" printed.
 import os, random, re, struct, sys, zipfile
 from collections import defaultdict
 
-ZIP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "movement-viewer", "PAIRS24.zip")
+ZIP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "movement-viewer", "PAIRS.zip")
 
 NO_SCORE = 9990   # how ACBLscore stores a result that has not been entered
 
@@ -16,12 +16,12 @@ NO_SCORE = 9990   # how ACBLscore stores a result that has not been entered
 class Movement:
     def __init__(self, name):
         try:
-            data = zipfile.ZipFile(ZIP).read(f"PAIRS24/{name}.MOV")
+            data = zipfile.ZipFile(ZIP).read(f"PAIRS/{name}.MOV")
         except KeyError:
-            sys.exit(f"{name} is not in PAIRS24.zip")
+            sys.exit(f"{name} is not in PAIRS.zip")
         self.name, self.two_winners = name, data[2] == 0
         self.tables, self.rounds, self.cells = data[3], data[4], data[707:]
-        self.per = 5 if self.rounds == 5 else 24 // self.rounds   # boards per round
+        self.per = {4: 7, 5: 5, 7: 4, 9: 3, 13: 2, 14: 2}.get(self.rounds) or 24 // self.rounds   # boards per round
         self.half = self.cell(self.tables - 1, 0)[2] == 0   # late-pair files end with a half-table
 
     def cell(self, table, rnd):

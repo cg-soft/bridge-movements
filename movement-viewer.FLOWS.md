@@ -5,6 +5,13 @@
 - Expect: that many tables, "Round 1 of N", matching comparison table and explanation.
 - Steps: 12 tables. Expect: the 8-round Web follows the relay, in both versions. At 14 tables it is listed beside the 12-round Web, each with its number of rounds.
 
+## Club or tournament
+- Steps: change Game to "Tournament (26-28)". Expect: the table count stays, the movements and the comparison table change, and each movement plays 26, 27 or 28 boards. Changing back restores the club movements.
+- Steps: 11 tables, Double Hesitation Mitchell. Expect: two bye-stands between tables 4 and 5, and no board sets B or C.
+- Steps: 15, 17 and 19 tables, Web. Expect: part of a set C beside the last tables. At 19 tables boards 3-4 from sets B and C trade places for the last two rounds.
+- Steps: open #15-W1513, then #15-M1512. Expect: Game changes to match each link.
+- Steps: a phone-width window. Expect: Game and Tables share a line, with Movement below at full width.
+
 ## Step boards and players separately
 - Steps: "Move boards", then "Move players"; the back arrows undo each. Arrow keys do one half-step.
 - Expect: tokens slide; status reads "Boards at round 2, players at round 1", then "Round 2 of N". Neither gets more than one round ahead.
@@ -29,13 +36,15 @@
 - Expect: boards turn a quarter turn as they arrive, players keep their seats, a notice names the switched rounds; stepping back turns them upright. Hesitation movements turn the boards in the last round except at the pivot tables.
 
 ## Seeding note
-- Steps: 11, 12 or 14 tables with 8 rounds of 3, or any Mitchell or Web from 15 tables up (half sizes too). Expect: a "Seeding" note with the number of rounds and four tables for strong pairs. The Hesitation Appendix Web shows it at 17 and 19 tables but not 15, where spreading the strong pairs is no more even. No other movement shows it.
+- Steps: 11, 12 or 14 tables with 8 rounds of 3, or any Mitchell or Web from 15 tables up (half sizes too). Expect: a "Seeding" note with the number of rounds and four tables for strong pairs. The Hesitation Appendix Web shows it at 17 and 19 tables but not 15, where spreading the strong pairs is no more even. No other club movement shows it. Tournament: the Webs at 12 tables and from 16 tables up.
 
 ## ACBLscore files
 - After any schedule change run `node movement-files/build.cjs`, then the check.
-- Steps: change tables or movement. Expect: the ACBLscore line names that file and its boards per round. The download link gives PAIRS24.zip.
+- Steps: change tables or movement. Expect: the ACBLscore line names that file and its boards per round. The download link gives PAIRS.zip.
 - Steps: open "Movement description in ACBLscore" and "Final result of the test game", then change movement. Expect: both start closed, stay open once opened, and always show the selected file; every pair is ranked (N-S and E-W separately for two winners).
 - Steps: choose the 3, 4, 19 or 20 table Mitchell (either version). Expect: a bold note giving ACBLscore's wrong boards per round and the right number. No other movement shows it.
+- Steps: Tournament, 11, 15, 17 and 19 tables, two-winner Web. Expect: the summary line, the comparison table and the description inside the file say it is the same as ACBLscore's own; a note under ACBLscore says you can pick either; at 11 and 15 it adds that ACBLscore's own file says 33 or 30 boards in play. No other movement shows it.
+- Steps: choose any size. Expect: in the Movement list, ACBL's choice for that size says ACBL. Where we recommend something else, an ACBL note says what ACBL prefers and why ours differs. Club 7 tables has a note but no mark, because the 13-round Howell is under Tournament. Tournament 9 tables says "recommended, ACBL" and has no note.
 
 ## Planned half-table
 - Steps: choose a half size, such as 8½. Expect: the 9-table movements with N-S at table 9 empty; that table is grey and its E-W pair sits out. The line at the top says which seat to leave empty, the ACBLscore line gives the phantom pair, and there is no late-pair button or test-game picture.

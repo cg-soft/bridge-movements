@@ -1,6 +1,6 @@
 # Practice games in ACBLscore
 
-Use this to test a movement file on your own computer before a real game. It needs Python 3 and ACBLscore ([installer](https://cdn.acbl.org/ACBLSCORE/ACBL833W.exe), [manual](https://web2.acbl.org/documentlibrary/acblscore/manual.pdf)) with the PAIRS24 files installed (see `README.TXT` inside [PAIRS24.zip](../movement-viewer/PAIRS24.zip)).
+Use this to test a movement file on your own computer before a real game. It needs Python 3 and ACBLscore ([installer](https://cdn.acbl.org/ACBLSCORE/ACBL833W.exe), [manual](https://web2.acbl.org/documentlibrary/acblscore/manual.pdf)) with the PAIRS files installed (see `README.TXT` inside [PAIRS.zip](../movement-viewer/PAIRS.zip)).
 
 1. Print the made-up scores for a movement, for example the 10-table Web:
 

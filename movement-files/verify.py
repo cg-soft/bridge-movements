@@ -1,4 +1,4 @@
-"""Reads every file in PAIRS24.zip back with BridgeMats and compares it with the viewer's schedules.
+"""Reads every file in PAIRS.zip back with BridgeMats and compares it with the viewer's schedules.
 
 Usage: python3 movement-files/verify.py BRIDGEMATS_FOLDER
 The folder needs BridgeMats.pl, BridgeMats.ps and BridgeMats.sw.
@@ -10,10 +10,10 @@ if len(sys.argv) != 2:
     sys.exit(__doc__)
 mats = os.path.abspath(sys.argv[1])
 viewer = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "movement-viewer")
-z = zipfile.ZipFile(os.path.join(viewer, "PAIRS24.zip"))
+z = zipfile.ZipFile(os.path.join(viewer, "PAIRS.zip"))
 schedules = json.loads(subprocess.run(["node", "-e", """
 const { movementsFor, withLatePair } = require(process.argv[1]), o = {};
-for (let T = 3; T <= 20; T++) for (const b of movementsFor(T)) for (const m of [b, withLatePair(b)]) if (m)
+for (const g of ["club", "tournament"]) for (let T = 3; T <= 20; T++) for (const b of movementsFor(T, g)) for (const m of [b, withLatePair(b)]) if (m)
   o[m === b ? b.file : b.lateFile] = { out: m.sitsOut || [], w: m.winners, T, sets: m.setCount, R: m.rounds.length, sf: m.switchFrom, pv: m.pivots,
     rounds: m.rounds.map((q) => q.map((c) => [c.ns, c.ew, c.set])) };
 const v = movementsFor(6.5).find((m) => m.latePair);

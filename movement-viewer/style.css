@@ -174,8 +174,9 @@ footer a, .how a { color: inherit; }
 
 @media (max-width: 599px) {
   .top { padding-top: var(--space-4); }
-  .pickers { width: 100%; flex-wrap: nowrap; }
-  .pickers label:last-child { flex: 1; min-width: 0; }
+  .pickers { width: 100%; }
+  .pickers label { flex: auto; }
+  .pickers label:last-child { flex: 0 0 100%; min-width: 0; }
   .pickers select { width: 100%; }
   #now { flex: 1 0 100%; min-width: 0; }
   .step { flex: 1; }
