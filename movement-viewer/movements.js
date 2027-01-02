@@ -460,6 +460,7 @@
   const SPLIT = (a, b) => `ACBL prefers two sections, ${a === b ? `each with ${a} tables` : `with ${a} and ${b} tables`}, over one Mitchell.`;
   const ONE_SECTION = (n) => `The Web keeps the game in one section, and every pair plays the same ${n} boards.`;
   const SHORT_WEB = "ACBL also lists a Web with 13 rounds and 26 boards. Ours has 12 rounds, to keep the game at 24 boards, and";
+  const NO_MARK = "No movement here is marked ACBL because this page shows only one-section games.";
   const ACBL = {
     club: {
       3: ["HX0305"], 5: ["HX0508"], 8: ["RM0808"], 12: ["RM1212"],
@@ -485,13 +486,13 @@
       14.5: ["", "ACBL prefers a 13-round Appendix Mitchell with 26 boards, where tables 1 and 13 share boards. We recommend the Hesitation Appendix Web because it stays at 24 boards and needs no sharing."],
       15: ["M1512", "ACBL says most clubs will want a Mitchell, with 13 rounds and 30 boards in play. It is listed here with 12 rounds, and each pair misses six boards. We recommend the Hesitation Appendix Web because every pair plays the same 24 boards, and it has one winner."],
       15.5: ["", `ACBL names a 15-table Mitchell with a rover pair as a common choice, but pairs miss at least four boards. ${SHORT_WEB} only the sit-out costs a pair any boards.`],
-      16: ["", `${SPLIT("8", "8")} ${SHORT_WEB} it needs no split.`],
-      16.5: ["", `${SPLIT("8", "8½")} We recommend the Hesitation Appendix Web because it keeps the game in one section, with one winner.`],
-      17: ["", `${SPLIT("8", "9")} We recommend the Hesitation Appendix Web because it keeps the game in one section, with one winner, and every pair plays the same 24 boards.`],
-      17.5: ["", `${SPLIT("9", "8½")} The Web keeps the game in one section with 24 boards.`],
-      18: ["", `${SPLIT("9", "9")} ${SHORT_WEB} it needs no split.`],
-      19: ["", "ACBL calls two sections of 10 and 9 tables more common than one. We recommend the Hesitation Appendix Web because it keeps the game in one section, with one winner, and every pair plays the same 24 boards."],
-      20: ["", `ACBL calls two sections of 10 tables the most common choice. ${SHORT_WEB} it needs no split.`]
+      16: ["", `${SPLIT("8", "8")} ${NO_MARK} ${SHORT_WEB} it needs no split.`],
+      16.5: ["", `${SPLIT("8", "8½")} ${NO_MARK} We recommend the Hesitation Appendix Web because it keeps the game in one section, with one winner.`],
+      17: ["", `${SPLIT("8", "9")} ${NO_MARK} We recommend the Hesitation Appendix Web because it keeps the game in one section, with one winner, and every pair plays the same 24 boards.`],
+      17.5: ["", `${SPLIT("9", "8½")} ${NO_MARK} The Web keeps the game in one section with 24 boards.`],
+      18: ["", `${SPLIT("9", "9")} ${NO_MARK} ${SHORT_WEB} it needs no split.`],
+      19: ["", `ACBL calls two sections of 10 and 9 tables more common than one. ${NO_MARK} We recommend the Hesitation Appendix Web because it keeps the game in one section, with one winner, and every pair plays the same 24 boards.`],
+      20: ["", `ACBL calls two sections of 10 tables the most common choice. ${NO_MARK} ${SHORT_WEB} it needs no split.`]
     },
     tournament: {
       3.5: ["HX0407"], 4: ["HX0407"], 4.5: ["HX0509"], 5: ["HX0509"], 5.5: ["HX0609"], 6: ["HX0609"], 6.5: ["HX0713"], 7: ["HX0713"],

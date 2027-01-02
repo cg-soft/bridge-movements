@@ -141,5 +141,5 @@ if(bad)process.exitCode=1;
 // ACBL's choice: every size has an entry; a marked file is in the list; no note exactly when ACBL's choice is the recommended one (or has a listed reason).
 {const {acbl}=require('../movement-viewer/movements.js');let n=0,marks=0;for(const g of['club','tournament'])for(let T=3;T<=20;T+=.5){const a=acbl(T,g),l=movementsFor(T,g),pick=l.find(m=>m.isPick);n++;
  if(a.file){marks++;ok(l.filter(m=>m.file===a.file).length===1,g+T+' ACBL mark '+a.file)}ok(a.file===pick.file||a.note,g+T+' ACBL note missing');
- for(const w of a.note.match(/same (\d\d) boards/g)||[])ok(+w.match(/\d\d/)[0]===pick.played,g+T+' note boards');ok(T%1===0||!/every pair plays the same/.test(a.note),g+T+' sit-out note');ok(!/undefined|\$\{/.test(a.note),g+T+' note text')}
+ for(const w of a.note.match(/same (\d\d) boards/g)||[])ok(+w.match(/\d\d/)[0]===pick.played,g+T+' note boards');ok(T%1===0||!/every pair plays the same/.test(a.note),g+T+' sit-out note');ok((g==='club'&&T>=16)===/No movement here is marked ACBL/.test(a.note)&&(g!=='club'||T<16||!a.file),g+T+' no-mark note');ok(!/undefined|\$\{/.test(a.note),g+T+' note text')}
 console.log(n+' sizes with ACBL advice, '+marks+' marked:',bad?'FAIL':'ALL PASS')}
