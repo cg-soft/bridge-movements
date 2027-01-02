@@ -171,17 +171,18 @@
     // Where each token's centre is, and whether it is a board turned for switched arrows.
     const place = (n) => { const q = n.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, n.classList.contains("turned") ? 90 : 0]; };
     const places = () => new Map([...document.querySelectorAll("[data-token]")].map((n) => [n.dataset.token, place(n)]));
-    const order = () => new Map([...document.querySelectorAll("[data-token]")].map((n, i) => [n.dataset.token, i + 3]));
-    const before = places();
+    const order = () => new Map([...document.querySelectorAll("[data-token]")].map((n) => [n.dataset.token, Number(n.style.zIndex)]));
+    const digits = () => new Map([...document.querySelectorAll(".stack")].map((n) => [n.dataset.token, n.querySelector("b").offsetTop]));
+    const before = places(), numbers = [digits()], back = b < state.boards;
     const walked = p - state.players;
     // Moving a collected pile across is a second leg, after the tables have moved.
     const later = Math.max(b, state.boards);
     const refill = Math.abs(b - state.boards) === 1 && movement().side.some((s) => s.steps[later].held);
-    let between = null, layers = null;
+    let between = null, layers = order(), first = layers;
     if (refill && !calm.matches) {
       state.boards = later; state.players = p;
       draw(true);
-      between = places(); layers = order();
+      between = places(); layers = order(); numbers.push(digits());
     }
     state.boards = b; state.players = p;
     draw(false, walked === 1 && !calm.matches);
@@ -193,14 +194,22 @@
       return [n, ...[before, between].filter(Boolean).map(offset)];
     }).filter(([, ...legs]) => legs.some(([x, y, turn]) => turn || Math.hypot(x, y) > 1)).forEach(([n, from, mid]) => {
       const at = ([x, y, turn = 0], extra) => ({ transform: `translate(${x}px, ${y}px) rotate(${turn}deg)`, easing: ease, ...extra });
-      const under = mid && { zIndex: layers.get(n.dataset.token) };   // keep pile order while it slides
+      /* A pile keeps its order while it slides: boards come off the top and go in underneath, and
+         stepping back takes them out from underneath again. Everything else passes over the piles. */
+      const token = n.dataset.token, was = layers.get(token), OVER = 20;
+      const end = { zIndex: Number(n.style.zIndex) || (back && was ? was - 1 : OVER) };
+      const start = mid ? { zIndex: (back ? first : layers).get(token) || OVER } : end, pause = { zIndex: was || OVER };
       const walk = Math.abs(walked) === 1 && !mid && !n.dataset.token.startsWith("boards");
       const path = walk && arc(from, [0, 0]);
-      const frames = walk ? Array.from({ length: 25 }, (_, k) => at(path(glide(k / 24)), { easing: "linear" })) : mid ? [at(from, under), at(mid, { offset: 0.45, ...under }), at(mid, { offset: 0.55, ...under }), at([0, 0], under)] : [at(from), at([0, 0])];
+      const frames = walk ? Array.from({ length: 25 }, (_, k) => at(path(glide(k / 24)), { easing: "linear" })) : mid ? [at(from, start), at(mid, { offset: 0.45, ...pause }), at(mid, { offset: 0.55, ...pause }), at([0, 0], end)] : [at(from, end), at([0, 0], end)];
       n.classList.add("moving");
       if (from[2] || (mid && mid[2])) {   // the numbers stay upright while the board turns
         const upright = frames.map((f) => ({ ...f, transform: `rotate(${-Number(f.transform.match(/rotate\((.+)deg/)[1])}deg)` }));
         n.querySelector("b").animate(upright, { duration: mid ? 2400 : TIME });
+      } else if (numbers[0].has(token)) {   // the number slides to where it can be seen
+        const digit = n.querySelector("b"), spot = digit.offsetTop, shift = numbers.map((map) => map.get(token) - spot);
+        const slide = (y, extra) => ({ transform: `translateY(${y}px)`, easing: ease, ...extra });
+        if (shift.some(Boolean)) digit.animate([slide(shift[0]), ...(mid ? [slide(shift[1], { offset: 0.45 }), slide(shift[1], { offset: 0.55 })] : []), slide(0)], { duration: mid ? 2400 : TIME });
       }
       n.animate(frames, { duration: mid ? 2400 : TIME }).onfinish = () => n.classList.remove("moving");
     });
@@ -282,9 +291,19 @@
         el("b", { textContent: label(m, pair) }), el("span", { textContent: `to table ${next.table} ${next.dir}` })) : ""));
   }
 
+  // A pile with its top first, at the top left. A long one carries on in a second column.
+  function heap(copy, sets, rows) {
+    const box = el("div", { className: "pile" }, ...sets.map((s, i) => {
+      const node = stack(movement(), s, copy);
+      node.style.zIndex = 15 - i;
+      node.classList.toggle("covered", i % rows > 0);
+      return node;
+    }));
+    box.style.setProperty("--rows", rows);
+    return box;
+  }
   function pile(name, copy, sets, most) {
-    const box = el("div", { className: "pile" }, ...sets.map((s) => stack(movement(), s, copy)));
-    box.style.setProperty("--rows", Math.max(3, Math.ceil(most / 2)));
+    const box = heap(copy, sets, Math.max(3, Math.ceil(most / 2)));
     return el("article", {}, el("div", { className: `felt stand sideTable set${letter(copy)}` }, el("h3", { textContent: `${name} table ${letter(copy)}` }), box));
   }
 
@@ -370,6 +389,7 @@
   // `hold` shows a collecting pile just before it moves across.
   function draw(hold, reveal) {
     const m = movement(), b = state.boards, p = state.players, R = m.rounds.length;
+    const topFirst = (sets) => [...sets].reverse();
     const active = document.activeElement;
     const focus = active && active.dataset ? active.dataset.key : null;
     $("now").textContent = b === p ? `Round ${p + 1} of ${R}` : `Boards at round ${b + 1}, players at round ${p + 1}`;
@@ -392,8 +412,8 @@
       const t = i + 1;
       const pilesAt = (end) => m.side.filter((s) => s[end] === t).forEach((s) => {
         const now = s.steps[b], held = hold && now.held;
-        if (s.single) { if (end === "last") cards.push(pile("Side", s.copy, now.out, s.most)); return; }
-        cards.push(end === "first" ? pile("Collecting", s.copy, held || now.back, s.most) : pile("Distributing", s.copy, held ? [] : now.out, s.most));
+        if (s.single) { if (end === "last") cards.push(pile("Side", s.copy, topFirst(now.out), s.most)); return; }
+        cards.push(end === "first" ? pile("Collecting", s.copy, held || now.back, s.most) : pile("Distributing", s.copy, held ? [] : topFirst(now.out), s.most));
       });
       pilesAt("first");
       cards.push(drawTable(m, i));
@@ -402,15 +422,14 @@
         el("div", { className: "felt stand" }, el("h3", { textContent: "Bye-stand" }), stack(m, (s.index + b) % m.setCount + 1, 0)))));
     });
     if (m.latePair) cards.push(drawHalf(m));
-    // Howells have no steady flow, so their waiting boards sit on one side table.
-    const used = new Set(m.rounds[b].map((c) => `${c.copy}/${c.set}`));
-    const idle = m.side.length || m.stands.length ? [] : m.stock.map((groups, c) => groups.filter((s) => !used.has(`${c}/${s}`)));
+    // Howells have no steady flow, so their waiting boards sit on one side table, in one or two piles.
+    const deep = (steps) => Math.max(...steps.flat().map((q) => q.length));   // keeps the page still
     $("room").style.setProperty("--lines", m.lines);
     $("room").replaceChildren(...cards);
     arrange();
-    $("side").replaceChildren(...idle.map((sets, c) => m.stock[c].length && (sets.length || c) ? el("section", { className: "side" },
+    $("side").replaceChildren(...m.waiting.map((steps, c) => steps.some((piles) => piles.some((q) => q.length)) ? el("section", { className: "side" },
       el("h3", { textContent: m.copies > 1 ? `Side table, set ${letter(c)}` : "Side table" }),
-      el("div", {}, ...sets.map((s) => stack(m, s, c)))) : "").filter(Boolean));
+      el("div", {}, ...steps[b].map((q) => heap(c, q, deep(steps))))) : "").filter(Boolean));
     if (!hold) drawTrails(reveal);
     if (focus) { const n = $("room").querySelector(`[data-key="${focus}"]`); if (n) n.focus({ preventScroll: true }); }
 

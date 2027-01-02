@@ -117,3 +117,17 @@ if(bad)process.exitCode=1;
 {const {withLatePair}=require('../movement-viewer/movements.js');let n=0;for(let T=3;T<=20;T+=.5){const ids=movementsFor(T).flatMap(m=>m.halfSize||!withLatePair(m)?[m.file]:[m.file,m.lateFile]);n+=ids.length;ok(new Set(ids).size===ids.length,T+' link names');ids.forEach(f=>ok(/^[\w-]+$/.test(f),f+' in a link'))}
 console.log(n+' links:',bad?'FAIL':'ALL PASS')}
 if(bad)process.exitCode=1;
+
+// Boards come off the top of every pile and go back underneath.
+{const {withLatePair}=require('../movement-viewer/movements.js');let n=0;const turned=new Set;
+const same=(a,b)=>a.join()===b.join();
+for(let T=3;T<=20;T+=.5)for(const b of movementsFor(T))for(const m of[b,withLatePair(b)]){if(!m)continue;const on=(r,c,s)=>m.rounds[r].some(x=>x.copy===c&&(x.set===s||x.rest===s));
+ const fifo=(was,now,r,c,w)=>{const k=was.findIndex(s=>!on(r,c,s)),left=k<0?[]:was.slice(k);n++;ok(left.every(s=>!on(r,c,s)),w+' not off the top');ok(same(left,now.slice(0,left.length))&&now.slice(left.length).every(s=>on(r-1,c,s)),w+' not underneath')};
+ m.side.forEach(s=>{for(let r=1;r<m.rounds.length;r++){const p=s.steps[r-1],x=s.steps[r],w=`${T} ${m.file} set ${s.copy} R${r+1}`,top=a=>[...a].reverse();
+  if(s.single){fifo(top(p.out),top(x.out),r,s.copy,w);continue}
+  fifo(p.back,x.held||x.back,r,s.copy,w);
+  if(x.held){ok(p.out.every(z=>on(r,s.copy,z)),w+' early refill');ok(same(x.held,s.reversed?x.out:top(x.out)),w+' order moving across');if(s.reversed)turned.add(T+' '+m.file)}else fifo(top(p.out),top(x.out),r,s.copy,w)}
+  ok(/end up on top/.test(m.boards)===m.side.some(z=>z.reversed),T+' '+m.file+' reversing words')});
+ m.waiting.forEach((steps,c)=>steps.forEach((q,r)=>{const w=`${T} ${m.file} waiting ${c} R${r+1}`;ok(same(q.flat().sort((a,b)=>a-b),m.stock[c].filter(s=>!on(r,c,s))),w);ok(q.length<3,w+' piles');if(r)q.forEach((now,i)=>fifo(steps[r-1][i]||[],now,r,c,w))}))}
+console.log(n+' pile moves, reversed: '+[...turned].join(', ')+':',bad?'FAIL':'ALL PASS')}
+if(bad)process.exitCode=1;

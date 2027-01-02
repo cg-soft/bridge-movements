@@ -17,7 +17,7 @@
 
 ## Side tables
 - Steps: 10 tables, Web; step forward to round 4.
-- Expect: new boards come from "Distributing table", used ones land on "Collecting table"; on reaching round 4 the empty distributing table is refilled from the collecting one. Stepping back reverses it. A board set that serves only one table has one "Side table" beside it instead (9 tables, Hesitation Bowman; 15 tables; 7 tables, Bowman): new boards come from the front of its pile and used ones go to the very back. Howells keep a single side table; the 7- and 11-table movements and the 6-table Double Hesitation keep bye-stands, while the 6-table relay uses the side tables.
+- Expect: new boards come from "Distributing table", used ones land on "Collecting table"; on reaching round 4 the empty distributing table is refilled from the collecting one. Stepping back reverses it. A board set that serves only one table has one "Side table" beside it instead (9 tables, Hesitation Bowman; 15 tables; 7 tables, Bowman): new boards come off the top of its pile and used ones go underneath. Every pile has its top board at the top left: boards leave from there and come back underneath, at the lower right, and a long pile runs on into a second column. Stepping back does the opposite. Where collected boards are needed in the opposite order (Bowman at 8, 10 and 14 tables; 14½ tables, Hesitation Appendix Web), the pile is reversed as it moves across. Howells keep a single side table, with a second pile when one can't give the right order; the 7- and 11-table movements and the 6-table Double Hesitation keep bye-stands, while the 6-table relay uses the side tables.
 
 ## Breadcrumb trails
 - Steps: move players with no pair selected. Expect: no trails.
@@ -66,7 +66,3 @@
 - Steps: choose 11½ tables and a Web, then "Copy link". Expect: "Link copied" for two seconds, and the address ends in #11.5-W1208. Opening it shows the same tables and movement.
 - Steps: add a late pair at 12 tables. Expect: the address names the late-pair file, and opening it shows the late pair.
 - Expect: an unknown link opens 10 tables, Web. Opening the plain page leaves the address alone until something is chosen.
-
-## Visit counter
-- The live page loads GoatCounter once per visit. Previews, local copies and forks load nothing from it.
-- Expect: the footer says visits are counted, with a link to GoatCounter's privacy page.

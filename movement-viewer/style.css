@@ -129,16 +129,18 @@ select { background: var(--card); border: 1px solid var(--line); border-radius: 
 .turned { --face: var(--wide); width: var(--long); }
 .turned b { inset: 4px 11px auto 0; }
 .turned::before { top: calc(var(--wide) / 2 - 6px); left: auto; right: 3px; width: 7px; height: 12px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.moving { z-index: 3; }
+.moving { z-index: 20; }
 /* Two stacks at one table: the one being played lies in front. */
 .two { grid-area: 2 / 2; display: grid; justify-items: center; }
 .two .stack { grid-area: 1 / 1; box-shadow: 0 0 0 1px oklch(0.2 0.03 160 / 0.45); }
 .two .stack:last-child { margin-top: 28px; }
 .two .stack:first-child small { visibility: hidden; }
 
-/* Side tables: a pile of stacks, each overlapping the one behind it. */
+/* Side tables: a pile of stacks, each lying on the one below, which shows its number at the lower edge. */
 .sideTable { border-color: var(--tone); grid-template: auto 1fr / 1fr; }
 .pile { --step: 30px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), var(--step)); gap: 0 var(--space-2); align-self: start; justify-self: center; grid-template-columns: repeat(2, auto); padding: var(--space-1) 0 calc(28px + var(--slab) * 3); }
+.pile .covered b { top: 40px; }
+.covered small { visibility: hidden; }
 .pile .stack { grid-area: auto; align-self: start; box-shadow: 0 0 0 1px oklch(0.2 0.03 160 / 0.45); }
 
 .moves { list-style: none; padding: var(--space-1) 2px 0; font-size: var(--text-sm); line-height: 1.4; min-height: calc(var(--lines) * 1.4em + var(--space-1)); }
@@ -146,9 +148,11 @@ select { background: var(--card); border: 1px solid var(--line); border-radius: 
 .moves b { font-weight: 600; }
 .moves .on { background: var(--mark); }
 .moves .turn { white-space: normal; font-weight: 600; font-size: var(--text-xs); }
+#side { display: flex; flex-wrap: wrap; column-gap: var(--space-8); }
 .side { --slab: 3px; margin-top: var(--space-4); }
 .side h3 { font-size: var(--text-sm); font-weight: 600; }
-.side > div { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); min-height: 32px; }
+.side > div { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-1); }
+.side .pile { grid-template-columns: auto; }
 
 .how, .compare { margin-top: var(--space-12); }
 .how dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-6); max-width: 75ch; }

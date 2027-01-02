@@ -67,6 +67,7 @@
     `Tables ${from}-${to} have set ${set}. Boards go down one table. Table ${to} takes new boards from the distributing table, ` +
     `and table ${from} puts used ones on the collecting table.`;
   const REFILL = "When a distributing table runs out, the collected boards move across to it.";
+  const TURN = "Move them one group at a time from the top, so the last ones collected end up on top.";
   const halves = (T) => `Tables 1-${T / 2} have set A and tables ${T / 2 + 1}-${T} have set B. In each group, boards go down one table. ` +
     "The highest table takes new boards from the distributing table, and the lowest puts used ones on the collecting table. " + REFILL;
 
@@ -74,7 +75,9 @@
      pile (next to be taken last), `back` the collecting pile, and `held` the
      collecting pile just before it was moved across to refill `out`. A set that serves only
      one table needs just one side table (`single`): `out` is everything there, with the next boards
-     to play in front (last) and the boards just played at the very back (first). */
+     to play on top (last) and the boards just played underneath (first).
+     Boards always come off the top and go back underneath. So a collected pile moves across as it is,
+     or, when the boards are needed in the opposite order, is turned over one group at a time (`reversed`). */
   function piles(rounds, stock) {
     const on = (copy, r) => rounds[r].filter((c) => c.copy === copy).flatMap((c) => (c.rest ? [c.set, c.rest] : [c.set]));
     return stock.map((groups, copy) => {
@@ -87,6 +90,15 @@
       }
       const nextUse = (set, r) => { while (++r <= last) if (on(copy, r).includes(set)) return r; return Infinity; };
       const queue = (sets, r) => [...sets].sort((x, y) => nextUse(y, r) - nextUse(x, r) || y - x);
+      const inOrder = (sets, r) => sets.every((x, i) => !i || nextUse(sets[i - 1], r) <= nextUse(x, r));
+      let reversed = false;
+      const across = (sets, r) => {
+        const turned = [...sets].reverse();
+        if (inOrder(sets, r)) return turned;   // `out` has its top last
+        if (!inOrder(turned, r)) throw new Error("Collected boards are needed out of order");
+        reversed = true;
+        return sets;
+      };
       const drawn = (r) => on(copy, r).filter((x) => !on(copy, r - 1).includes(x));
       let out = queue(groups.filter((x) => !on(copy, 0).includes(x)), 0), back = [];
       const steps = [{ out, back, held: null }];
@@ -96,11 +108,32 @@
         out = out.filter((x) => !taken.includes(x));
         back = back.concat(on(copy, r - 1).filter((x) => !on(copy, r).includes(x)));
         let held = null;
-        if (!out.length && back.length && range(r + 1, last).some((k) => drawn(k).length)) { held = back; out = queue(back, r); back = []; }
+        if (!out.length && back.length && range(r + 1, last).some((k) => drawn(k).length)) { held = back; out = across(back, r); back = []; }
         steps.push({ out, back, held });
       }
-      return { copy, first: tables[0], last: tables[tables.length - 1], steps, most: Math.max(...steps.map((x) => Math.max(x.out.length, x.back.length, (x.held || []).length))) };
+      return { copy, reversed, first: tables[0], last: tables[tables.length - 1], steps, most: Math.max(...steps.map((x) => Math.max(x.out.length, x.back.length, (x.held || []).length))) };
     }).filter((p) => p.most);
+  }
+
+  /* Boards waiting beside a Howell, in as few piles as let every board come off the top and go back
+     underneath. waiting[copy][r] lists the piles in round index r, each with its top first. */
+  function waiting(rounds, stock) {
+    const last = rounds.length - 1;
+    return stock.map((groups, copy) => {
+      const on = (set, r) => rounds[r].some((c) => c.copy === copy && c.set === set);
+      const nextUse = (set, r) => { while (++r <= last) if (on(set, r)) return r; return Infinity; };
+      const end = (q) => (q.length ? q[q.length - 1].until : 0);
+      const queues = [];
+      return rounds.map((_, r) => {
+        queues.forEach((q) => { while (q.length && q[0].until === r) q.shift(); });
+        groups.filter((set) => !on(set, r) && (!r || on(set, r - 1))).map((set) => ({ set, until: nextUse(set, r) }))
+          .sort((x, y) => x.until - y.until || x.set - y.set).forEach((x) => {
+            const fit = queues.filter((q) => end(q) <= x.until).sort((p, q) => end(q) - end(p))[0];
+            if (fit) fit.push(x); else queues.push([x]);
+          });
+        return queues.map((q) => q.map((x) => x.set));
+      });
+    });
   }
 
   function mitchell(T) {
@@ -300,6 +333,7 @@
         (opponents[c.ew] = opponents[c.ew] || new Set()).add(c.ns);
       });
     });
+    const side = m.piles ? piles(m.rounds, stock.map((used) => [...used])) : [];
     // Arrows are switched from round index `switchFrom` on, except at `pivots`.
     return Object.assign({ pivots: [], switchFrom: m.pivots ? R - 1 : null, stands: [] }, m, {
       // ACBLscore file: type, tables, rounds, and -S when the arrows are switched. At most 8 characters.
@@ -312,7 +346,8 @@
       // In the 15-table Hesitation Appendix Web, spreading them out is no more even.
       seeds: T - R >= (m.code === "HW" ? 5 : 3) && /^(M|W|HW)$/.test(m.code) ? [0, 1, 2, 3].map((i) => 1 + Math.round(i * T / 4)) : null,
       tables: T, isPick, copies: stock.length,
-      side: m.piles ? piles(m.rounds, stock.map((used) => [...used])) : [],
+      side, waiting: side.length || (m.stands && m.stands.length) ? [] : waiting(m.rounds, stock.map((used) => [...used])),
+      boards: side.some((s) => s.reversed) ? m.boards.replace(REFILL, `${REFILL} ${TURN}`) : m.boards,
       stock: stock.map((used) => [...used].sort((a, b) => a - b)),
       played: R * m.per, inPlay: sets.size * m.per, setCount: sets.size,
       met: opponents[m.rounds[0][0].ns].size, sitsOut,
